@@ -24,7 +24,7 @@ Toda la infraestructura está desplegada en la región de Irlanda (eu-west-1), d
 
 Hemos creado una VPC propia con el rango 10.0.0.0/16, dividida en una subred pública y tres privadas. En la subred pública solo se encuentra el bastión, que es el único punto de entrada para la administración, mientras que el servidor web, la base de datos y el servidor de monitorización se encuentran cada uno en su propia subred privada, sin IP pública y sin acceso directo desde Internet.
 
-Cada instancia tiene su propio Security Group, de forma que solo se permite el tráfico estrictamente necesario. Por ejemplo, a la base de datos únicamente se puede llegar desde el servidor web por el puerto 5432, y por SSH solo desde el bastión. Para entrar en las máquinas privadas usamos ProxyJump a través del bastión, mediante el cual ninguna clave privada sale de nuestros ordenadores. Más adelante compararemos este acceso con AWS Systems Manager.
+Cada instancia tiene su propio Security Group, de forma que solo se permite el tráfico estrictamente necesario. Por ejemplo, a la base de datos únicamente se puede llegar desde el servidor web por el puerto 5432, y por SSH solo desde el bastión. Para entrar en las máquinas privadas usamos ProxyJump a través del bastión, mediante el cual ninguna clave privada sale de nuestros ordenadores. Más adelante compararemos este acceso con AWS Systems Manager. Todo ello se explica con más detalle en la carpeta docs.
 
 ## Estructura del repositorio
 
@@ -32,7 +32,13 @@ Cada instancia tiene su propio Security Group, de forma que solo se permite el t
 .
 ├── app/                 Aplicación Healthchecks (código de terceros)
 ├── docs/
-│   ├── arquitectura/    Diagramas de la infraestructura
+│   ├── arquitectura/          Diagramas de la infraestructura
+│   ├── red.md                 VPC, subredes, Internet Gateway y tablas de rutas
+│   ├── seguridad-y-acceso.md  Security Groups, acceso SSH y ajustes de las instancias
+│   ├── permisos.md            Cuenta de AWS, usuarios y perfiles de mínimo privilegio
+│   ├── salida-a-internet.md   Opciones de NAT para las subredes privadas
+│   ├── decisiones.md          Registro de decisiones con fecha y motivo
+│   ├── guia-rapida.md         Comprobaciones básicas antes de trabajar en AWS
 │   └── convenciones-git.md
 ├── infra/
 │   ├── cloud-init/      User data con el que se lanzan las instancias EC2

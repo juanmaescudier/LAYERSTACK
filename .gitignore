@@ -1,0 +1,57 @@
+# =====================================================================
+# .gitignore de LayerStack
+# Segunda barrera: los secretos deben vivir FUERA del repositorio.
+# =====================================================================
+
+# --- Claves y certificados ---
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+layerstack_juanma
+layerstack_alex
+layerstack_samu
+# (las claves .pub SI se pueden versionar; las privadas NUNCA)
+
+# --- Variables de entorno y credenciales ---
+.env
+*.env
+!*.env.example
+.env.*
+!.env.example
+*accessKeys*.csv
+*credentials*
+secretos/
+
+# --- Terraform (ampliación): el estado puede contener secretos ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+.terraform.lock.hcl
+
+# --- Copias de seguridad y volcados de base de datos ---
+*.sql
+*.sql.gz
+*.dump
+backups/
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Sistema y editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

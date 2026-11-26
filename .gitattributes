@@ -1,0 +1,12 @@
+# Normaliza los finales de línea a LF (Linux) aunque se trabaje desde Windows.
+# Evita que los scripts de Bash o los ficheros de configuración lleguen a los
+# servidores con CRLF y fallen.
+* text=auto eol=lf
+
+# Binarios: no tocar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
+*.db   binary
+*.sqlite binary

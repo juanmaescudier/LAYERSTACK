@@ -1,9 +1,9 @@
-FROM python:3.14.8-slim-trixie AS builder
+FROM python:3.14.10-slim-trixie AS builder
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 COPY requirements.txt /tmp
-# build-essential is required to build uswsi, psycopg, mysqlclient
+# build-essential is required to build psycopg and mysqlclient
 # libffi-dev is required to build cffi (a dependency of minio and cryptography)
 # libpq-dev is required to build psycopg[c]
 # libmaria-dev is required to build mysqlclient
@@ -12,14 +12,16 @@ COPY requirements.txt /tmp
 RUN \
     apt-get update && \
     apt-get install -y build-essential libffi-dev libpq-dev libmariadb-dev libcurl4-openssl-dev pkg-config
-RUN pip wheel --wheel-dir /wheels apprise uwsgi mysqlclient minio==7.2.20 "psycopg[c]" -r /tmp/requirements.txt
+RUN pip wheel --wheel-dir /wheels apprise gunicorn mysqlclient minio==7.2.20 "psycopg[c]" -r /tmp/requirements.txt
 
 COPY . /opt/healthchecks/
 RUN \
     rm -rf /opt/healthchecks/.git && \
-    rm -rf /opt/healthchecks/stuff
+    rm -rf /opt/healthchecks/.github && \
+    rm -rf /opt/healthchecks/stuff && \
+    rm -rf /opt/healthchecks/docker
 
-FROM python:3.14.8-slim-trixie
+FROM python:3.14.10-slim-trixie
 
 RUN useradd --system hc
 ENV PYTHONUNBUFFERED=1
@@ -37,6 +39,8 @@ RUN --mount=type=bind,target=/wheels,source=/wheels,from=builder \
 
 COPY --from=builder /opt/healthchecks/ /opt/healthchecks/
 COPY docker/fetchstatus.py /opt/healthchecks/
+COPY docker/run.sh /opt/healthchecks/
+COPY docker/gunicorn.conf.py /opt/healthchecks/
 
 RUN \
     rm -f /opt/healthchecks/hc/local_settings.py && \
@@ -49,4 +53,4 @@ USER hc
 
 ENV USE_GZIP_MIDDLEWARE=True
 HEALTHCHECK --start-period=20s --start-interval=5s --interval=60s --retries=1 CMD ./fetchstatus.py
-CMD [ "uwsgi", "/opt/healthchecks/docker/uwsgi.ini"]
+CMD [ "/opt/healthchecks/run.sh"]

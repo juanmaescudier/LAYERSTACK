@@ -1,13 +1,59 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## v4.5-dev - Unreleased
+## v5.0.3 - 2026-10-27
+
+### Improvements
+- Update Docker base image to python:3.14.10-slim-trixie
+
+## v5.0.2 - 2026-10-26
+
+### Improvements
+- In the docker image, move gunicorn configuration to gunicorn.conf.py
+- In the the docker image, tighten the `secure_scheme_headers` gunicorn setting
+
+### Bug Fixes
+- Fix a race condition in Profile.for_user()
+- Upgrade minismtpd to v0.5 to enable concurrent SMTP sessions (#1359)
+
+## v5.0.1 - 2026-10-22
+
+### Improvements
+- Docker, add support for custom HTTP listening port via $GUNICORN_PORT (#1354)
+- Update Docker base image to python:3.14.9-slim-trixie
+- Docker, add $GUNICORN_DISABLE_LOGGING which disables access log (#1351)
+
+## v5.0 - 2026-10-20
+
+This release changes the web server included in docker images from uWSGI to
+gunicorn. This change may affect existing setups, hence the major version bump.
+
+If you use a customized `docker-compose.yml` file, the `command` parameter
+needs to updated to execute `/opt/healthchecks/run.sh` instead of `uwsgi`.
+See the [docker-compose.yml file in the repository](https://github.com/healthchecks/healthchecks/blob/master/docker/docker-compose.yml)
+for an example.
+
+The docker image now uses the `GUNICORN_WORKERS` environment variable to determine
+how many worker processes to launch. For backwards compatibility, if `GUNICORN_WORKERS`
+is not set, the docker image then falls back to the `UWSGI_PROCESSES` environment
+variable. If neither is set, it defaults to 4 workers.
+
+The handling of crashes in child processes has changed. Before v5.0, if any child
+process (`sendalerts`, `sendreports`, `smtpd`) inside the container crashes,
+it gets automatically restarted, but the other processes are unaffected. If the
+the problematic child process keeps crashing, it may end up in a restart loop while
+other processes keep operating. In v5.0, when any child process crashes, the entire
+container terminates. If docker is configured to restart the container, the net effect
+is that a crash in any child process causes a restart of all child processes.
 
 ### Improvements
 - Fix project invite email template to mangle URLs in project names
 - Fix transfer request email template to mangle URLs in project names
 - Update HTTP notification transports to accept HTTP 205 (#1347)
 - Update the smtpd management command to use the minismtpd library
+- Update the Shell integration to use env variables instead of text substitution
+- Add ability to edit existing Shell integrations
+- Update the Docker image to use gunicorn instead of uWSGI (#1349, #1201)
 
 ### Bug Fixes
 - Fix the email integration to handle SMTP connection errors gracefully (#1346)

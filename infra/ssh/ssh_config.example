@@ -1,11 +1,12 @@
 # =====================================================================
 # Configuracion SSH para LayerStack (copiar dentro de ~/.ssh/config)
 # ---------------------------------------------------------------------
-# Cada uno cambia:
+# Las IPs ya estan puestas. Cada uno solo cambia:
 #   - TU_USUARIO      -> juanma | alex | samu
 #   - TU_CLAVE        -> layerstack_juanma | layerstack_alex | layerstack_samu
-#   - IP_BASTION      -> IP publica actual del bastion (CAMBIA en cada arranque: mirarla en la consola)
-#   - 10.0.x.x        -> IP privada de cada instancia (NO cambia al parar/arrancar)
+#
+# La IP del bastion es una IP elastica (fija, D51). Las IPs privadas no cambian
+# al parar y arrancar las instancias; solo cambiarian si se terminan y se crean de nuevo.
 #
 # Uso:  ssh layerstack-bastion | ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
 #
@@ -15,27 +16,27 @@
 # =====================================================================
 
 Host layerstack-bastion
-    HostName IP_BASTION
+    HostName 52.214.9.207
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
 
 Host layerstack-web
-    HostName 10.0.2.x
+    HostName 10.0.2.29
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
     ProxyJump layerstack-bastion
 
 Host layerstack-db
-    HostName 10.0.3.x
+    HostName 10.0.3.233
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
     ProxyJump layerstack-bastion
 
 Host layerstack-monitor
-    HostName 10.0.4.x
+    HostName 10.0.4.118
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes

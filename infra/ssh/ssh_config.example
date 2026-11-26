@@ -1,0 +1,42 @@
+# =====================================================================
+# Configuracion SSH para LayerStack (copiar dentro de ~/.ssh/config)
+# ---------------------------------------------------------------------
+# Cada uno cambia:
+#   - TU_USUARIO      -> juanma | alex | samu
+#   - TU_CLAVE        -> layerstack_juanma | layerstack_alex | layerstack_samu
+#   - IP_BASTION      -> IP publica actual del bastion (CAMBIA en cada arranque: mirarla en la consola)
+#   - 10.0.x.x        -> IP privada de cada instancia (NO cambia al parar/arrancar)
+#
+# Uso:  ssh layerstack-bastion | ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
+#
+# ProxyJump hace el salto por el bastion sin copiar ninguna clave privada (D39).
+# Las opciones de la linea de comandos (-i) NO se aplican al bastion cuando se salta
+# con -J; por eso se usa este fichero, donde cada Host tiene su IdentityFile.
+# =====================================================================
+
+Host layerstack-bastion
+    HostName IP_BASTION
+    User TU_USUARIO
+    IdentityFile ~/.ssh/TU_CLAVE
+    IdentitiesOnly yes
+
+Host layerstack-web
+    HostName 10.0.2.x
+    User TU_USUARIO
+    IdentityFile ~/.ssh/TU_CLAVE
+    IdentitiesOnly yes
+    ProxyJump layerstack-bastion
+
+Host layerstack-db
+    HostName 10.0.3.x
+    User TU_USUARIO
+    IdentityFile ~/.ssh/TU_CLAVE
+    IdentitiesOnly yes
+    ProxyJump layerstack-bastion
+
+Host layerstack-monitor
+    HostName 10.0.4.x
+    User TU_USUARIO
+    IdentityFile ~/.ssh/TU_CLAVE
+    IdentitiesOnly yes
+    ProxyJump layerstack-bastion

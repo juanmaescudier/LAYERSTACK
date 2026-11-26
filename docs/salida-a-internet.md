@@ -17,10 +17,14 @@ Hay que diferenciar el NAT del bastión, ya que hacen justo lo contrario. El bas
 
 Según los precios consultados en noviembre de 2026, un NAT Gateway en Irlanda cuesta unos 0,048 $ por hora, más el tráfico que pasa por él y la IP pública. Encendido todo el día serían unos 39 $ al mes, con lo que en seis meses se comería todo el crédito del plan gratuito. Estos precios hay que comprobarlos en la calculadora de AWS antes de tomar la decisión.
 
-## Propuesta
+## Decisión provisional
 
-La opción que estamos valorando es una instancia NAT pequeña, separada del bastión, junto con un endpoint de tipo gateway para S3, por el que irán las copias de seguridad. También queremos probar el NAT Gateway durante unas horas para poder compararlo con la instancia NAT en cuanto a coste, esfuerzo de operación y disponibilidad.
+De momento se ha optado por un NAT Gateway (layerstack-natgw) en modo zonal, colocado en la subred pública y con la IP elástica layerstack-eip-natgw, ya que hace falta salida a Internet para empezar a instalar paquetes y Docker en las máquinas privadas y es la opción más rápida de montar. La ruta 0.0.0.0/0 hacia dicho NAT se ha añadido en layerstack-rt-privada, con lo que la tienen las tres subredes privadas.
+
+La consola propone por defecto el modo regional, pero hemos elegido el zonal ya que solo usamos la zona eu-west-1a. De esta forma el NAT queda dentro de la subred pública, como se ve en el diagrama, y tiene una sola IP elástica que controlamos nosotros (D53).
+
+Al cobrarse cada hora aunque no se use, se revisará el gasto real en la consola de facturación pasados unos días. Si resulta caro para el crédito que tenemos, se pasará a una instancia NAT pequeña, separada del bastión, y el cambio se registrará como una decisión nueva. En ese caso, además de borrar el NAT Gateway, habrá que liberar su IP elástica, ya que no se libera sola y seguiría cobrándose. En ambos casos se valorará añadir un endpoint de tipo gateway para S3, por el que irán las copias de seguridad.
 
 ## Cómo se comprobará
 
-Desde una máquina privada, el comando `curl -I https://ubuntu.com` debe responder y `sudo apt update` debe funcionar. Además, `curl https://checkip.amazonaws.com` debe devolver la IP pública del NAT y no una propia de la máquina. Con el NAT parado, el acceso a S3 debe seguir funcionando a través del endpoint, mientras que el resto de Internet no.
+Desde una máquina privada, el comando `curl -I https://ubuntu.com` debe responder y `sudo apt update` debe funcionar. Además, `curl https://checkip.amazonaws.com` debe devolver la IP pública del NAT y no una propia de la máquina. Sin NAT, el acceso a S3 debe seguir funcionando a través del endpoint, mientras que el resto de Internet no.

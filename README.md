@@ -1,6 +1,27 @@
+<div align="center">
+
 # LayerStack
 
-Repositorio del Proyecto Final del ciclo de Técnico Superior en Administración de Sistemas Informáticos en Red (ASIR) de UNIR FP.
+**Despliegue seguro de una infraestructura web segmentada en AWS**
+
+Proyecto Final del ciclo de Técnico Superior en Administración de Sistemas Informáticos en Red (ASIR) · UNIR FP
+
+![Estado](https://img.shields.io/badge/estado-en%20desarrollo-orange)
+![AWS](https://img.shields.io/badge/AWS-eu--west--1-232F3E)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20LTS-E95420?logo=ubuntu&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?logo=nginx&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana%20%2B%20Loki-F46800?logo=grafana&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white)
+
+[De qué trata](#de-qué-trata-el-proyecto) · [Equipo](#equipo) · [Infraestructura](#infraestructura) · [Estructura](#estructura-del-repositorio) · [Git](#cómo-trabajamos-con-git)
+
+</div>
+
+---
 
 ## De qué trata el proyecto
 

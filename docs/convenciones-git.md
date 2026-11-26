@@ -1,16 +1,16 @@
-# Convenciones de Git — LayerStack
+# Convenciones de Git
 
-Para que el historial sea legible y se vea quién ha hecho qué, los tres usamos las mismas reglas.
+En este documento recogemos las normas que seguimos los tres a la hora de trabajar con Git, ya que si cada uno escribe los commits a su manera el historial acaba siendo imposible de seguir. Además, dicho historial nos sirve como prueba del trabajo que ha hecho cada uno en el proyecto.
 
-## 1. Mensajes de commit: Conventional Commits
+## Mensajes de commit
 
-Formato:
+Usamos Conventional Commits, con el siguiente formato:
 
 ```
-<tipo>(<ámbito opcional>): <descripción en presente e imperativo>
+<tipo>(<ámbito>): <descripción>
 ```
 
-Ejemplos de nuestro proyecto:
+El ámbito es opcional y sirve para indicar a qué parte del proyecto afecta el cambio. Algunos ejemplos de cómo quedarían en nuestro proyecto:
 
 ```
 feat(infra): añade user data de cloud-init para las instancias
@@ -19,58 +19,54 @@ docs(red): documenta la tabla de rutas privada
 chore: actualiza el .gitignore
 ```
 
-### Tipos que usamos
+Los tipos que usamos son los siguientes:
 
-| Tipo | Cuándo |
+| Tipo | Cuándo se usa |
 |---|---|
-| `feat` | Algo nuevo que funciona: un servicio, un script, una configuración |
-| `fix` | Corrige algo que estaba mal |
-| `docs` | Solo documentación (README, guías, diagramas) |
-| `chore` | Mantenimiento que no cambia el funcionamiento (`.gitignore`, ordenar carpetas) |
-| `refactor` | Reorganiza algo sin cambiar lo que hace |
-| `ci` | Cambios en el pipeline de CI/CD (GitHub Actions) |
-| `test` | Pruebas y comprobaciones |
+| feat | Cuando se añade algo nuevo que funciona, como puede ser un servicio, un script o una configuración |
+| fix | Cuando se corrige algo que estaba mal |
+| docs | Cuando solo se cambia documentación (README, guías, diagramas, etc.) |
+| chore | Para tareas de mantenimiento que no cambian el funcionamiento, como el .gitignore |
+| refactor | Cuando se reorganiza algo sin cambiar lo que hace |
+| ci | Para cambios en el pipeline de CI/CD con GitHub Actions |
+| test | Para pruebas y comprobaciones |
 
-### Ámbitos habituales
+Como ámbitos solemos usar infra, red, iam, ssh, nginx, app, db, backup, monitor, loki, hardening o ci.
 
-`infra`, `red`, `iam`, `ssh`, `nginx`, `app`, `db`, `backup`, `monitor`, `loki`, `hardening`, `ci`.
+A la hora de escribir la descripción hay que tener en cuenta varias cosas. La escribimos en español, en minúscula y sin punto final, y siempre en presente ("añade", "corrige", "elimina", etc.), nunca en pasado como "añadido" o "he añadido". También intentamos que cada commit recoja un solo cambio, ya que es preferible hacer varios commits pequeños que uno enorme con todo mezclado.
 
-### Reglas
-
-- Descripción en **español**, en **minúscula** y **sin punto final**.
-- **Presente e imperativo**: "añade", "corrige", "elimina" (no "añadido" ni "he añadido").
-- **Un commit = un cambio lógico.** Mejor varios commits pequeños que uno enorme con todo.
-- Si hace falta explicar el porqué, se deja una línea en blanco y se escribe un cuerpo:
+Si hace falta explicar el porqué de un cambio, se deja una línea en blanco debajo del título y se escribe una explicación más larga:
 
 ```
 fix(db): limita las conexiones a la subred de la aplicación
 
-Antes pg_hba.conf aceptaba 0.0.0.0/0. Ahora solo 10.0.2.0/24 (D33).
+Antes pg_hba.conf aceptaba conexiones desde cualquier dirección.
+Ahora solo se aceptan desde 10.0.2.0/24.
 ```
 
-## 2. Ramas
+## Ramas
 
-- `main` siempre funciona. **No se trabaja directamente en `main`.**
-- Cada tarea, en su rama: `<tipo>/<descripcion-corta>`, por ejemplo `feat/nginx-proxy`, `fix/backup-cron`, `docs/diagrama-red`.
-- Al terminar: **Pull Request** en GitHub, otro compañero lo revisa y se hace merge.
+La rama main tiene que funcionar siempre, con lo que nadie trabaja directamente sobre ella. Cada tarea se hace en su propia rama, a la que llamamos con el tipo y una descripción corta, como pueden ser feat/nginx-proxy, fix/backup-cron o docs/diagrama-red. Cuando la tarea está terminada se abre un Pull Request en GitHub, otro compañero lo revisa y, si está todo bien, se hace el merge a main.
 
-## 3. Flujo de trabajo diario
+## Flujo de trabajo
+
+Estos son los comandos que usamos en el día a día:
 
 ```bash
 git switch main
 git pull                          # siempre lo primero
-git switch -c feat/mi-tarea       # rama nueva
+git switch -c feat/mi-tarea       # rama nueva para la tarea
 # ... trabajar ...
-git status                        # revisar que no se cuela ningún secreto
+git status                        # comprobar que no se cuela ningún secreto
 git add <ficheros>
 git commit -m "feat(ambito): descripcion"
-git push -u origin feat/mi-tarea  # y abrir el Pull Request en GitHub
+git push -u origin feat/mi-tarea  # después se abre el Pull Request en GitHub
 ```
 
-## 4. Secretos
+## Secretos
 
-- **Nunca** se suben claves privadas, contraseñas, ficheros `.env` ni access keys.
-- El `.gitignore` es una segunda barrera, no la primera: los secretos viven fuera del repo.
-- Si algo se sube por error: **avisar al grupo**, **rotar** la credencial (no basta con borrarla, sigue en el historial).
+Nunca se suben al repositorio claves privadas, contraseñas, ficheros .env ni claves de acceso de AWS. El .gitignore nos sirve como segunda barrera, pero los secretos tienen que estar siempre fuera de la carpeta del repositorio.
 
-Referencia: https://www.conventionalcommits.org/es/v1.0.0/
+Si por error se sube algún secreto, no basta con borrarlo en un commit nuevo, ya que sigue estando en el historial. Lo primero es avisar al grupo y cambiar dicha credencial (por ejemplo, desactivar la clave en IAM y crear una nueva).
+
+Más información sobre Conventional Commits en https://www.conventionalcommits.org/es/v1.0.0/

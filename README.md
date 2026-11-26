@@ -1,54 +1,53 @@
 # LayerStack
 
-Proyecto Final del ciclo **Técnico Superior en Administración de Sistemas Informáticos en Red (ASIR)** — UNIR FP.
+Repositorio del Proyecto Final del ciclo de Técnico Superior en Administración de Sistemas Informáticos en Red (ASIR) de UNIR FP.
 
-**LayerStack S.L.** es una empresa ficticia que ofrece una aplicación web para supervisar tareas programadas.
-Nosotros somos su equipo de sistemas: migramos la aplicación a **AWS** y la desplegamos y mantenemos con una
-infraestructura segmentada, con mínimo privilegio, observabilidad y copias de seguridad verificadas.
+## De qué trata el proyecto
+
+LayerStack S.L. es una empresa ficticia que ofrece a sus usuarios una aplicación web para vigilar sus tareas programadas. Dicha aplicación funciona actualmente en un servidor propio de la empresa y se quiere migrar a AWS. Nosotros hacemos el papel del equipo de sistemas de LayerStack, con lo que nuestro trabajo consiste en desplegar y mantener la aplicación en la nube teniendo en cuenta no solo que funcione, sino también que sea segura, que se pueda vigilar y que se puedan recuperar los datos si algo falla.
+
+Como aplicación usamos Healthchecks, una aplicación de código abierto ya existente. El objetivo del proyecto no es programarla, sino administrar la infraestructura que la sostiene.
 
 ![Arquitectura de red](docs/arquitectura/layerstack_diagrama_red.png)
 
 ## Equipo
 
-| Integrante | Responsabilidades técnicas |
+| Integrante | Parte técnica |
 |---|---|
-| Juan Manuel Escudier Vázquez | Cloud (AWS), redes y segmentación, usuarios y permisos, IAM y S3, scripts, CI/CD |
-| Alejandro Ezkerra González | Servicios (web, base de datos, aplicación), observabilidad, backups y recuperación |
-| Samuel Manzanares Hidalgo | Seguridad y hardening, logs centralizados con Loki, exposición al exterior |
+| Juan Manuel Escudier Vázquez | Cloud (AWS), redes y segmentación, usuarios y permisos, IAM y S3, scripts y CI/CD |
+| Alejandro Ezkerra González | Servicios (web, base de datos y aplicación), monitorización, copias de seguridad y recuperación |
+| Samuel Manzanares Hidalgo | Seguridad y hardening, logs centralizados con Loki y conexión al exterior |
 
-## Infraestructura (resumen)
+## Infraestructura
 
-- **Región:** `eu-west-1` (Irlanda), zona `eu-west-1a`.
-- **VPC** `10.0.0.0/16` con una subred pública (bastión) y tres privadas (aplicación, datos y gestión).
-- **4 instancias EC2** (Ubuntu 24.04 LTS): bastión, web, base de datos y monitorización.
-- **Security Groups** por función; la base de datos solo acepta conexiones desde el servidor web.
-- Acceso administrativo por **bastión + ProxyJump** (comparativa prevista con AWS Systems Manager).
+Toda la infraestructura está desplegada en la región de Irlanda (eu-west-1), dentro de una única zona de disponibilidad (eu-west-1a) para ajustarnos al coste y al alcance del proyecto.
+
+Hemos creado una VPC propia con el rango 10.0.0.0/16, dividida en una subred pública y tres privadas. En la subred pública solo se encuentra el bastión, que es el único punto de entrada para la administración, mientras que el servidor web, la base de datos y el servidor de monitorización se encuentran cada uno en su propia subred privada, sin IP pública y sin acceso directo desde Internet.
+
+Cada instancia tiene su propio Security Group, de forma que solo se permite el tráfico estrictamente necesario. Por ejemplo, a la base de datos únicamente se puede llegar desde el servidor web por el puerto 5432, y por SSH solo desde el bastión. Para entrar en las máquinas privadas usamos ProxyJump a través del bastión, mediante el cual ninguna clave privada sale de nuestros ordenadores. Más adelante compararemos este acceso con AWS Systems Manager.
 
 ## Estructura del repositorio
 
 ```
 .
-├── app/                 Aplicación Healthchecks (código de terceros, ver abajo)
+├── app/                 Aplicación Healthchecks (código de terceros)
 ├── docs/
-│   ├── arquitectura/    Diagramas
+│   ├── arquitectura/    Diagramas de la infraestructura
 │   └── convenciones-git.md
 ├── infra/
-│   ├── cloud-init/      User data de las instancias EC2
-│   └── ssh/             Plantilla de ~/.ssh/config (ProxyJump)
+│   ├── cloud-init/      User data con el que se lanzan las instancias EC2
+│   └── ssh/             Plantilla de ~/.ssh/config para el salto por el bastión
 └── README.md
 ```
 
-## Aplicación: Healthchecks
+## Sobre Healthchecks
 
-La carpeta `app/` contiene [Healthchecks](https://github.com/healthchecks/healthchecks), una aplicación de
-código abierto (licencia BSD-3-Clause, ver `app/LICENSE`) que usamos como carga de trabajo. **No es código
-nuestro**: el objeto del proyecto es la administración de la infraestructura que la sostiene.
+La carpeta app contiene el código de [Healthchecks](https://github.com/healthchecks/healthchecks), que se distribuye con licencia BSD-3-Clause (se puede consultar en app/LICENSE). Este código no es nuestro, ya que lo usamos únicamente como carga de trabajo para el proyecto.
 
-## Convenciones
+## Cómo trabajamos con Git
 
-Usamos **Conventional Commits** y una rama por tarea. Ver [docs/convenciones-git.md](docs/convenciones-git.md).
+Para que el historial sea fácil de seguir y se pueda ver qué ha hecho cada uno, los tres seguimos las mismas normas, como pueden ser los mensajes de commit con Conventional Commits o el uso de una rama por tarea. Están explicadas en el documento de [convenciones de Git](docs/convenciones-git.md).
 
-## Seguridad
+## Secretos
 
-Ningún secreto se versiona: claves privadas, contraseñas, `.env` y estado de Terraform viven fuera del
-repositorio. El `.gitignore` actúa como segunda barrera.
+En este repositorio no se guarda ningún secreto, como pueden ser claves privadas, contraseñas, ficheros .env o el estado de Terraform. Todos ellos se guardan fuera del repositorio y el .gitignore solo actúa como una segunda barrera por si algo se nos escapa.

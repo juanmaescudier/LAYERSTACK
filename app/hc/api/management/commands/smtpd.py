@@ -3,8 +3,10 @@ from __future__ import annotations
 import email
 import email.policy
 import re
+import signal
 from argparse import ArgumentParser
 from email.message import EmailMessage
+from types import FrameType
 from typing import Any, Protocol
 
 from django.conf import settings
@@ -133,8 +135,19 @@ class Command(BaseCommand):
             "--port", help="port to listen on, default 25", type=int, default=25
         )
 
-    def handle(self, host: str, port: int, **options: Any) -> None:
-        print(f"Starting SMTP listener on {host}:{port} ...")
+    def handle(self, host: str, port: int, **options: Any) -> str:
+        print(f"smtpd starting on {host}:{port} ...")
         with Server((host, port), self.stdout) as server:
+
+            def on_signal(signum: int, frame: FrameType | None) -> None:
+                desc = signal.Signals(signum).name
+                self.stdout.write(f"smtpd was sent {desc}!\n")
+                server.shutdown()
+
+            signal.signal(signal.SIGINT, on_signal)
+            signal.signal(signal.SIGTERM, on_signal)
+
             # Run until Ctrl-C
             server.serve_forever()
+
+        return "smtpd stopped"

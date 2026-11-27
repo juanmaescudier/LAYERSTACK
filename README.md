@@ -58,6 +58,7 @@ Cada instancia tiene su propio Security Group, de forma que solo se permite el t
 │   ├── seguridad-y-acceso.md  Security Groups, acceso SSH y ajustes de las instancias
 │   ├── permisos.md            Cuenta de AWS, usuarios y perfiles de mínimo privilegio
 │   ├── salida-a-internet.md   Opciones de NAT para las subredes privadas
+│   ├── servicios.md           Programas instalados en la web, la base de datos y la monitorización
 │   ├── decisiones.md          Registro de decisiones con fecha y motivo
 │   ├── guia-rapida.md         Comprobaciones básicas antes de trabajar en AWS
 │   └── convenciones-git.md

@@ -46,22 +46,44 @@ Ahora solo se aceptan desde 10.0.2.0/24.
 
 ## Ramas
 
-La rama main tiene que funcionar siempre, con lo que nadie trabaja directamente sobre ella. Cada tarea se hace en su propia rama, a la que llamamos con el tipo y una descripción corta, como pueden ser feat/nginx-proxy, fix/backup-cron o docs/diagrama-red. Cuando la tarea está terminada se abre un Pull Request en GitHub, otro compañero lo revisa y, si está todo bien, se hace el merge a main.
+La rama main tiene que funcionar siempre, pero no todos los cambios necesitan el mismo control. Al principio hacíamos una rama y un Pull Request por cada cambio, y con la documentación acabábamos abriendo varios al día para cosas tan pequeñas como añadir una decisión, con lo que decidimos separarlo en dos casos:
+
+| Tipo de cambio | Cómo se sube |
+|---|---|
+| Documentación: la carpeta docs/, el registro de decisiones, el README o erratas | Directamente a main, haciendo siempre git pull antes de tocar nada |
+| Todo lo que se ejecuta o monta algo: cloud-init, scripts, configuración de servicios, workflows de CI/CD o la aplicación | En una rama con su Pull Request, que revisa otro compañero antes de hacer el merge |
+
+En el segundo caso, la rama se crea por bloque de trabajo y no por cada cambio suelto, como puede ser feat/copias-s3 cuando esté terminado el script de copias completo. La llamamos con el tipo y una descripción corta, como pueden ser feat/nginx-proxy, fix/backup-cron o ci/despliegue. Tampoco usamos ramas personales que duren semanas, ya que se alejan de main y al juntarlas aparecen muchos más conflictos.
+
+Los cambios que se ejecutan son los que de verdad tienen que pasar por otra persona, ya que un script de copias mal hecho o un workflow roto sí pueden causar problemas, mientras que una errata en la documentación no.
 
 ## Flujo de trabajo
 
-Estos son los comandos que usamos en el día a día:
+Para un cambio de documentación:
 
 ```bash
 git switch main
-git pull                          # siempre lo primero
-git switch -c feat/mi-tarea       # rama nueva para la tarea
-# ... trabajar ...
+git pull                          # siempre lo primero, para no pisar lo de otro
+# ... editar ...
+git add docs/<fichero>
+git commit -m "docs(ambito): descripcion"
+git push
+```
+
+Para un bloque de trabajo que se ejecuta:
+
+```bash
+git switch main
+git pull
+git switch -c feat/mi-bloque      # rama nueva para el bloque
+# ... trabajar, con varios commits si hace falta ...
 git status                        # comprobar que no se cuela ningún secreto
 git add <ficheros>
 git commit -m "feat(ambito): descripcion"
-git push -u origin feat/mi-tarea  # después se abre el Pull Request en GitHub
+git push -u origin feat/mi-bloque # después se abre el Pull Request en GitHub
 ```
+
+Si mientras tanto alguien ha cambiado el mismo fichero en main, GitHub avisa de un conflicto en el Pull Request. Se resuelve dejando las dos versiones que correspondan y quitando las marcas <<<<<<<, ======= y >>>>>>>, y en el caso del registro de decisiones hay que comprobar además que no se repite ningún número.
 
 ## Secretos
 

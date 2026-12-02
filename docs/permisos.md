@@ -20,6 +20,18 @@ Para poder demostrar el principio de mínimo privilegio, hemos definido varios p
 | Seguridad y auditoría | Solo lectura de seguridad y registros | Lectura de logs o mediante Grafana y Loki | Sin acceso |
 | Dirección | Solo facturación y costes | Sin acceso | Sin acceso |
 
+### Perfiles creados en IAM
+
+La parte de AWS de dichos perfiles ya está creada. Cada perfil es un grupo de IAM con su política y un usuario ficticio dentro, sin contraseña ni claves de acceso, con lo que nadie puede iniciar sesión con ellos. Los permisos se han comprobado con el IAM Policy Simulator, que indica si cada acción se permite o se deniega sin llegar a ejecutarla.
+
+| Grupo | Usuario | Política | Puede | No puede |
+|---|---|---|---|---|
+| Auditoria | laura-auditoria | SecurityAudit (de AWS) | Ver la configuración de seguridad, como puede ser los Security Groups o los usuarios | Cambiar nada ni leer datos, como las copias de S3 |
+| Direccion | carlos-direccion | AWSBillingReadOnlyAccess (de AWS) | Ver facturas, costes, créditos y presupuestos | Ver o tocar ningún recurso |
+| DBA | marta-dba | layerstack-policy-dba (propia) | Ver las instancias y descargar las copias del bucket para restaurar | Borrar copias o parar instancias |
+
+Desarrollo no tiene usuario en AWS, ya que despliega mediante el rol de CI/CD de GitHub Actions. La parte de Linux y PostgreSQL de estos perfiles está pendiente.
+
 ## Cuentas de servicio
 
 | Cuenta | Permiso | Cómo se comprueba |

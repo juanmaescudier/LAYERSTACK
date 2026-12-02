@@ -17,13 +17,15 @@ Hay que diferenciar el NAT del bastión, ya que hacen justo lo contrario. El bas
 
 Según los precios consultados en noviembre de 2026, un NAT Gateway en Irlanda cuesta unos 0,048 $ por hora, más el tráfico que pasa por él y la IP pública. Encendido todo el día serían unos 39 $ al mes, con lo que en seis meses se comería todo el crédito del plan gratuito. Estos precios hay que comprobarlos en la calculadora de AWS antes de tomar la decisión.
 
-## Decisión provisional
+## Decisión
 
-De momento se ha optado por un NAT Gateway (layerstack-natgw) en modo zonal, colocado en la subred pública y con la IP elástica layerstack-eip-natgw, ya que hace falta salida a Internet para empezar a instalar paquetes y Docker en las máquinas privadas y es la opción más rápida de montar. La ruta 0.0.0.0/0 hacia dicho NAT se ha añadido en layerstack-rt-privada, con lo que la tienen las tres subredes privadas.
+Se ha optado por un NAT Gateway (layerstack-natgw) en modo zonal, colocado en la subred pública y con la IP elástica layerstack-eip-natgw, ya que hace falta salida a Internet para empezar a instalar paquetes y Docker en las máquinas privadas y es la opción más rápida de montar. La ruta 0.0.0.0/0 hacia dicho NAT se ha añadido en layerstack-rt-privada, con lo que la tienen las tres subredes privadas.
 
 La consola propone por defecto el modo regional, pero hemos elegido el zonal ya que solo usamos la zona eu-west-1a. De esta forma el NAT queda dentro de la subred pública, como se ve en el diagrama, y tiene una sola IP elástica que controlamos nosotros (D53).
 
-Al cobrarse cada hora aunque no se use, se revisará el gasto real en la consola de facturación pasados unos días. Si resulta caro para el crédito que tenemos, se pasará a una instancia NAT pequeña, separada del bastión, y el cambio se registrará como una decisión nueva. En ese caso, además de borrar el NAT Gateway, habrá que liberar su IP elástica, ya que no se libera sola y seguiría cobrándose. En ambos casos se valorará añadir un endpoint de tipo gateway para S3, por el que irán las copias de seguridad.
+Al cobrarse cada hora aunque no se use, revisamos el gasto real pasados unos días. A 2 de diciembre la cuenta llevaba gastados unos 10 $, en línea con lo estimado, y como el crédito del plan gratuito lo cubre de sobra hasta que acabe el proyecto, mantenemos el NAT Gateway hasta el final (D17). La instancia NAT queda como alternativa más barata.
+
+Si en algún momento resultara caro, se pasaría a una instancia NAT pequeña, separada del bastión, y el cambio se registraría como una decisión nueva. En ese caso, además de borrar el NAT Gateway, habría que liberar su IP elástica, ya que no se libera sola y seguiría cobrándose. Por otro lado, queda pendiente añadir un endpoint de tipo gateway para S3, por el que irán las copias de seguridad.
 
 ## Cómo se comprobará
 

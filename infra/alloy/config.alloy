@@ -1,0 +1,32 @@
+// Alloy de LayerStack: lee el journal y lo envia a Loki
+
+loki.write "loki" {
+  endpoint {
+    url = "http://10.0.4.118:3100/loki/api/v1/push"
+  }
+}
+
+// Etiquetas: servicio, nivel y programa
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "programa"
+  }
+}
+
+loki.source.journal "journal" {
+  forward_to    = [loki.write.loki.receiver]
+  relabel_rules = loki.relabel.journal.rules
+  max_age       = "12h"
+  labels        = { host = constants.hostname, job = "journal" }
+}

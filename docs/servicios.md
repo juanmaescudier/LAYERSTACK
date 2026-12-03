@@ -52,8 +52,10 @@ Grafana se instaló siguiendo su documentación oficial: se descarga su clave en
 
 - Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
 - Configurar y arrancar PostgreSQL y Healthchecks. En el `docker-compose.yml` de Healthchecks hay que quitar el servicio `db`, ya que la base de datos está en otra máquina (`DB_HOST=10.0.3.233`), y publicar el puerto solo en local (`127.0.0.1:8000:8000`), ya que Docker se salta el cortafuegos de la máquina.
-- Disco del servidor de monitorización: D40 indica 20 GiB, pero la instancia se lanzó con el valor por defecto de 8 GiB. Después de instalar, `df -h /` muestra 6,8 GB con un 75 % ocupado. Está consultado en el grupo y se ampliará a 20 GiB (modificar el volumen en la consola, `growpart` y `resize2fs`, sin apagar la máquina).
 
+## Incidencias
+
+- Disco del servidor de monitorización: D40 indica 20 GiB, pero la instancia se lanzó con el valor por defecto de 8 GiB, y después de instalar `df -h /` mostraba 6,8 GB con un 75 % ocupado. El 03/12/2026 se amplió el volumen a 20 GiB desde la consola (Modificar volumen) con la máquina parada. Al arrancar, cloud-init agrandó la partición y el sistema de archivos sin hacer nada más, y `df -h /` muestra 19 GB con un 26 % ocupado. Con la máquina encendida habría que hacerlo a mano con `growpart` y `resize2fs`.
 ## Fuentes
 
 - Healthchecks, `app/docker/README.md`, apartado "Pre-built Images": https://github.com/healthchecks/healthchecks/tree/master/docker

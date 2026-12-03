@@ -13,10 +13,12 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
+# Tuneles SSH: solo -L y solo hacia los puertos de cada servicio
 case "$ROL" in
-    bastion) TCP_FORWARDING="yes"   ;;  # ProxyJump
-    monitor) TCP_FORWARDING="local" ;;  # tunel a Grafana
-    web|db)  TCP_FORWARDING="no"    ;;
+    bastion) TCP_FORWARDING="yes";   PERMIT_OPEN="any" ;;  # ProxyJump
+    web)     TCP_FORWARDING="local"; PERMIT_OPEN="127.0.0.1:8000 localhost:8000" ;;  # Healthchecks
+    monitor) TCP_FORWARDING="local"; PERMIT_OPEN="127.0.0.1:3000 localhost:3000 127.0.0.1:9090 localhost:9090" ;;  # Grafana y Prometheus
+    db)      TCP_FORWARDING="no";    PERMIT_OPEN="none" ;;
     *) echo "ERROR: rol no valido (bastion | web | db | monitor)"; exit 1 ;;
 esac
 
@@ -54,6 +56,7 @@ LoginGraceTime 30
 X11Forwarding no
 AllowAgentForwarding no
 AllowTcpForwarding $TCP_FORWARDING
+PermitOpen $PERMIT_OPEN
 TCPKeepAlive no
 ClientAliveInterval 300
 ClientAliveCountMax 2

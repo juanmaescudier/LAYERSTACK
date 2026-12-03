@@ -21,7 +21,7 @@ Los criterios que hemos seguido son los siguientes:
 |---|---|---|---|
 | Docker Engine | 29.1.3 | Paquete `docker.io` de Ubuntu | En marcha |
 | Docker Compose | 2.40.3 | Paquete `docker-compose-v2` de Ubuntu | - |
-| Healthchecks | 5.0.3 | Imagen oficial `healthchecks/healthchecks:v5.0.3` de Docker Hub (D56) | Descargada, sin arrancar |
+| Healthchecks | 5.0.3 | Imagen oficial `healthchecks/healthchecks:v5.0.3` de Docker Hub (D56) | En marcha |
 | Nginx | 1.24.0 | Paquete `nginx` de Ubuntu | En marcha, con la página por defecto |
 | node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
 
@@ -31,7 +31,7 @@ Los criterios que hemos seguido son los siguientes:
 |---|---|---|---|
 | Docker Engine | 29.1.3 | Paquete `docker.io` de Ubuntu | En marcha |
 | Docker Compose | 2.40.3 | Paquete `docker-compose-v2` de Ubuntu | - |
-| PostgreSQL | 16 | Imagen oficial `postgres:16` de Docker Hub (D57) | Descargada, sin arrancar |
+| PostgreSQL | 16.16 | Imagen oficial `postgres:16` de Docker Hub (D57) | En marcha |
 | node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
 | postgres_exporter | 0.15.0 | Paquete `prometheus-postgres-exporter` de Ubuntu (D58) | Parado y desactivado hasta configurarlo |
 | AWS CLI | 2.35.21 | Snap `aws-cli` (D59) | Instalado, sin claves |
@@ -48,16 +48,46 @@ postgres_exporter se deja parado (`sudo systemctl disable --now prometheus-postg
 
 Grafana se instaló siguiendo su documentación oficial: se descarga su clave en `/etc/apt/keyrings/grafana.asc` con permisos 644, se añade su repositorio en `/etc/apt/sources.list.d/grafana.list` y se instala con `apt`. Después hay que arrancarlo con `sudo systemctl enable --now grafana-server`, ya que no arranca solo.
 
+## Configuración de PostgreSQL y Healthchecks
+
+Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte de los archivos de ejemplo oficiales y se cambia solo lo necesario. Los archivos están en el repositorio, en `infra/db/` e `infra/web/`, y en cada máquina en `/opt/layerstack/db/` y `/opt/layerstack/web/`, con dueño root. El `.env` con las contraseñas solo existe en la máquina, con permisos 600 (D73). Como las carpetas son de root, `docker compose` se usa con `-f` y la ruta del archivo, por ejemplo `sudo docker compose -f /opt/layerstack/db/compose.yml ps`.
+
+### PostgreSQL (base de datos)
+
+- `infra/db/compose.yml` parte del ejemplo de la imagen oficial `postgres` de Docker Hub. Se ha quitado Adminer y la contraseña escrita en el archivo, se ha fijado la versión 16 y se ha añadido un nombre fijo (`layerstack-postgres`), `restart: unless-stopped`, el volumen `pgdata` para los datos y el puerto publicado solo en la IP privada (`10.0.3.233:5432`), ya que Docker se salta el cortafuegos de la máquina.
+- El superusuario `postgres` solo se usa para administrar desde dentro del contenedor (`sudo docker exec -it layerstack-postgres psql -U postgres`). Healthchecks usa su propio rol `hc`, sin privilegios especiales y dueño solo de la base de datos `hc` (D74).
+
+### Healthchecks (servidor web)
+
+- `infra/web/compose.yml` e `infra/web/.env.example` parten de los de `app/docker/`. Se ha quitado el servicio `db`, se usa la imagen ya construida `healthchecks/healthchecks:v5.0.3` en lugar de `build` y el puerto se publica solo en `127.0.0.1:8000`, ya que delante irá Nginx.
+- En el `.env`: `DB_HOST=10.0.3.233`, `DB_USER=hc`, `GUNICORN_WORKERS=2` (menos memoria), `REGISTRATION_OPEN=False` (nadie puede crearse una cuenta desde la web), `ALLOWED_HOSTS=localhost` y `SITE_NAME=LayerStack`.
+- Al arrancar, la imagen crea sola las tablas en la base de datos (`migrate`) y cada minuto llama a `/health`, que comprueba la conexión con PostgreSQL. Si todo va bien, `docker compose ps` muestra el contenedor como `healthy`.
+- Hay una cuenta de administrador, creada con `manage.py createsuperuser` (D76).
+
 ## Pendiente
 
 - Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
-- Configurar y arrancar PostgreSQL y Healthchecks. En el `docker-compose.yml` de Healthchecks hay que quitar el servicio `db`, ya que la base de datos está en otra máquina (`DB_HOST=10.0.3.233`), y publicar el puerto solo en local (`127.0.0.1:8000:8000`), ya que Docker se salta el cortafuegos de la máquina.
+- Configurar Nginx delante de Healthchecks, hacia `127.0.0.1:8000`.
+- Limitar en `pg_hba.conf` las conexiones a PostgreSQL para que solo pueda entrar la web (`10.0.2.29`).
+- Configurar el correo (SMTP) de Healthchecks. Mientras tanto no puede enviar avisos por correo.
+- Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web.
+- Para entrar a Healthchecks desde el navegador hace falta un túnel SSH, y el hardening de la web lo bloquea (`AllowTcpForwarding no`). Ver D75.
 
 ## Incidencias
 
 - Disco del servidor de monitorización: D40 indica 20 GiB, pero la instancia se lanzó con el valor por defecto de 8 GiB, y después de instalar `df -h /` mostraba 6,8 GB con un 75 % ocupado. El 03/12/2026 se amplió el volumen a 20 GiB desde la consola (Modificar volumen) con la máquina parada. Al arrancar, cloud-init agrandó la partición y el sistema de archivos sin hacer nada más, y `df -h /` muestra 19 GB con un 26 % ocupado. Con la máquina encendida habría que hacerlo a mano con `growpart` y `resize2fs`.
+- Al arrancar Healthchecks, su registro mostraba `password authentication failed for user "hc"`: la contraseña del rol `hc` en PostgreSQL no era la misma que la del `.env` de la web. Se comprobó con un contenedor temporal que se conecta usando el mismo `.env`, se volvió a poner la contraseña con `\password hc` y la conexión funcionó.
+
 ## Fuentes
 
 - Healthchecks, `app/docker/README.md`, apartado "Pre-built Images": https://github.com/healthchecks/healthchecks/tree/master/docker
+- Healthchecks, "Server configuration": https://healthchecks.io/docs/self_hosted_configuration/
+- Docker Hub, imagen oficial "postgres": https://hub.docker.com/_/postgres
+- Docker Docs, "Define services in Docker Compose": https://docs.docker.com/reference/compose-file/services/
+- Docker Docs, "Define and manage volumes in Docker Compose": https://docs.docker.com/reference/compose-file/volumes/
+- Docker Docs, "Set environment variables within your container's environment": https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/
+- Docker Docs, "Port publishing and mapping": https://docs.docker.com/engine/network/port-publishing/
+- Docker Docs, "Packet filtering and firewalls": https://docs.docker.com/engine/network/packet-filtering-firewalls/
+- PostgreSQL 16, "CREATE ROLE", "CREATE DATABASE" y "psql": https://www.postgresql.org/docs/16/
 - Grafana Labs, "Install Grafana on Debian or Ubuntu": https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/
 - Amazon Web Services, "Install or update to the latest version of the AWS CLI": https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html

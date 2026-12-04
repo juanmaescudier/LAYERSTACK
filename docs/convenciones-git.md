@@ -59,6 +59,14 @@ Los cambios que se ejecutan son los que de verdad tienen que pasar por otra pers
 
 ## Flujo de trabajo
 
+Antes de nada, cada uno configura una sola vez que git pull use rebase:
+
+```bash
+git config --global pull.rebase true
+```
+
+Si al hacer git pull hay commits nuevos en GitHub y también commits nuestros que todavía no hemos subido, las dos historias se han separado y Git necesita saber cómo juntarlas. Con esta opción, aparta nuestros commits, trae los de GitHub y vuelve a aplicar los nuestros encima, con lo que el historial queda en una sola línea y no aparecen commits de merge innecesarios. Si en ese momento hay un conflicto, se resuelve igual que en un Pull Request, se hace git add del fichero y se termina con git rebase --continue. Si algo sale mal, git rebase --abort deja todo como estaba antes del pull.
+
 Para un cambio de documentación:
 
 ```bash
@@ -84,6 +92,10 @@ git push -u origin feat/mi-bloque # después se abre el Pull Request en GitHub
 ```
 
 Si mientras tanto alguien ha cambiado el mismo fichero en main, GitHub avisa de un conflicto en el Pull Request. Se resuelve dejando las dos versiones que correspondan y quitando las marcas <<<<<<<, ======= y >>>>>>>, y en el caso del registro de decisiones hay que comprobar además que no se repite ningún número.
+
+## Registro de decisiones
+
+Las decisiones nuevas se añaden siempre directamente en main, justo después de hacer git pull, y se suben en el momento, nunca dentro de una rama de trabajo. Al principio cada uno apuntaba sus decisiones dentro de su rama, y como las ramas tardan horas o días en fusionarse, mientras tanto otro compañero usaba los mismos números, con lo que nos ha pasado varias veces que dos decisiones distintas acababan con el mismo identificador. Si en una rama se toma una decisión, se apunta en main por separado y en el Pull Request solo se hace referencia a su número.
 
 ## Secretos
 

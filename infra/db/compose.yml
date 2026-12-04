@@ -1,0 +1,18 @@
+# PostgreSQL de LayerStack (servidor: 10.0.3.233)
+# Adaptado del ejemplo compose.yaml: https://hub.docker.com/_/postgres
+# En la maquina vive en /opt/layerstack/db/ junto a su .env (permisos 600, dueno root)
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: layerstack-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "10.0.3.233:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      
+volumes:
+  pgdata:

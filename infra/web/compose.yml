@@ -1,0 +1,13 @@
+# Healthchecks de LayerStack (servidor web, 10.0.2.29)
+# Adaptado de app/docker/docker-compose.yml (Healthchecks v5.0.3)
+# En la maquina esta en /opt/layerstack/web/ junto a su .env (permisos 600, dueno root)
+services:
+
+  web:
+    image: healthchecks/healthchecks:v5.0.3
+    container_name: layerstack-healthchecks
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8000:8000"

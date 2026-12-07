@@ -1,43 +1,60 @@
 # =====================================================================
-# Configuracion SSH para LayerStack (copiar dentro de ~/.ssh/config)
+# Configuracion SSH para LayerStack con Session Manager (D72)
+# (copiar dentro de ~/.ssh/config)
 # ---------------------------------------------------------------------
-# Las IPs ya estan puestas. Cada uno solo cambia:
+# Se sigue entrando por SSH, con el usuario y la clave de cada uno, pero
+# la conexion viaja por un tunel de AWS Systems Manager Session Manager
+# hasta el puerto 22 de la propia instancia. No hay bastion ni ningun
+# puerto de entrada abierto en los Security Groups.
+#
+# Cada uno solo cambia:
 #   - TU_USUARIO      -> juanma | alex | samu
 #   - TU_CLAVE        -> layerstack_juanma | layerstack_alex | layerstack_samu
 #
-# La IP del bastion es una IP elastica (fija, D51). Las IPs privadas no cambian
-# al parar y arrancar las instancias; solo cambiarian si se terminan y se crean de nuevo.
+# HostName es el ID de la instancia (no su IP): Session Manager localiza
+# la maquina por su ID. Los IDs solo cambian si se termina la instancia.
 #
-# Uso:  ssh layerstack-bastion | ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
+# Requisitos en el ordenador de cada uno (probado en WSL con Ubuntu):
+#   1. AWS CLI v2, version 2.32.0 o superior (aws --version)
+#   2. Plugin de Session Manager (session-manager-plugin)
+#   3. Perfil "layerstack" sin claves de acceso, con el usuario de IAM y su MFA:
+#        aws login --profile layerstack --remote
+#        aws configure set region eu-west-1 --profile layerstack
+#      Las credenciales son temporales: cuando caduquen, repetir aws login.
 #
-# ProxyJump hace el salto por el bastion sin copiar ninguna clave privada (D39).
-# Las opciones de la linea de comandos (-i) NO se aplican al bastion cuando se salta
-# con -J; por eso se usa este fichero, donde cada Host tiene su IdentityFile.
+# Uso:  ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
+#
+# Tuneles de administracion (D75): los servicios escuchan en 127.0.0.1 y
+# sshd solo permite tuneles locales (-L) hacia los puertos de PermitOpen.
+#   ssh -N -L 8000:127.0.0.1:8000 layerstack-web       # Healthchecks
+#   ssh -N -L 3000:127.0.0.1:3000 layerstack-monitor   # Grafana
+#   ssh -N -L 9090:127.0.0.1:9090 layerstack-monitor   # Prometheus
+#   (y abrir http://localhost:<puerto> en el navegador)
+#
+# Acceso de emergencia sin SSH (entra como ssm-user, no como usuario personal):
+#   aws ssm start-session --target <ID-de-la-instancia> --profile layerstack
+#
+# En PowerShell (Windows), la linea ProxyCommand es distinta (documentacion de AWS):
+#   ProxyCommand C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p --profile layerstack"
 # =====================================================================
 
-Host layerstack-bastion
-    HostName 52.214.9.207
-    User TU_USUARIO
-    IdentityFile ~/.ssh/TU_CLAVE
-    IdentitiesOnly yes
-
 Host layerstack-web
-    HostName 10.0.2.29
+    HostName i-0361052dfab6cc7f2
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
-    ProxyJump layerstack-bastion
+    ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p' --profile layerstack"
 
 Host layerstack-db
-    HostName 10.0.3.233
+    HostName i-049440784e0d35b72
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
-    ProxyJump layerstack-bastion
+    ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p' --profile layerstack"
 
 Host layerstack-monitor
-    HostName 10.0.4.118
+    HostName i-0632744f848b485b0
     User TU_USUARIO
     IdentityFile ~/.ssh/TU_CLAVE
     IdentitiesOnly yes
-    ProxyJump layerstack-bastion
+    ProxyCommand sh -c "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters 'portNumber=%p' --profile layerstack"

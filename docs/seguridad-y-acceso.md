@@ -25,7 +25,7 @@ Cada uno de nosotros tiene su propio par de claves ED25519, generado en su propi
 
 Al lanzar una instancia, AWS solo permite elegir un par de claves, que se instala en el usuario ubuntu. Por ese motivo, las instancias se lanzan con un user data de cloud-init (infra/cloud-init) que crea un usuario de Linux para cada uno de nosotros (juanma, alex y samu), todos dentro del grupo sysadmins, con su clave pública, con sudo y sin contraseña. El usuario ubuntu queda solo como acceso de emergencia.
 
-Para llegar a las máquinas privadas usamos el bastión con ProxyJump. El bastión solo hace de paso y la conexión con la máquina final se hace igualmente con la clave que tenemos en nuestro ordenador, con lo que en ningún momento hay que copiar una clave privada al bastión. La configuración está en infra/ssh/ssh_config.example y permite entrar con un simple `ssh layerstack-db`.
+Para llegar a las máquinas privadas usamos el bastión con ProxyJump. El bastión solo hace de paso y la conexión con la máquina final se hace igualmente con la clave que tenemos en nuestro ordenador, con lo que en ningún momento hay que copiar una clave privada al bastión. La configuración está en infra/ssh/ssh_config.bastion.example y permite entrar con un simple `ssh layerstack-db`. Estamos pasando a AWS Systems Manager Session Manager (D72): la configuración nueva, con SSH por encima de Session Manager, está en infra/ssh/ssh_config.example.
 
 El bastión tiene una IP elástica, ya que con la IP pública automática su dirección cambiaba cada vez que se paraba y se arrancaba la instancia y había que actualizar la configuración de los tres. Las IPs privadas no cambian al parar y arrancar las instancias.
 

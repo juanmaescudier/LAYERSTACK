@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram name="Con bastión" id="bastion">
-        <mxGraphModel dx="1531" dy="1051" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1550" pageHeight="980" math="0" shadow="0">
+        <mxGraphModel dx="1909" dy="1310" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1550" pageHeight="1120" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -112,6 +112,26 @@
                             <mxPoint x="997" y="525"/>
                         </Array>
                     </mxGeometry>
+                </mxCell>
+                <mxCell id="appusers" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;fontStyle=0;aspect=fixed;pointerEvents=1;fillColor=#232F3E;shape=mxgraph.aws4.users;" value="Usuarios de&lt;br&gt;la aplicación" vertex="1">
+                    <mxGeometry height="70" width="70" x="60" y="1000" as="geometry"/>
+                </mxCell>
+                <mxCell id="cf" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#F38020;strokeColor=none;fontColor=#ffffff;fontSize=15;" value="&lt;b&gt;Cloudflare&lt;/b&gt;&lt;br&gt;dominio y HTTPS" vertex="1">
+                    <mxGeometry height="95" width="170" x="210" y="990" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_u_cf" edge="1" parent="1" source="appusers" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=14;labelBackgroundColor=#ffffff;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="cf" value="HTTPS">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e_cf_web" edge="1" parent="1" source="cf" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=14;labelBackgroundColor=#ffffff;strokeWidth=2;strokeColor=#232F3E;fontColor=#232F3E;dashed=1;exitX=0.5;exitY=0;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;" target="web" value="">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="310" y="990"/>
+                            <mxPoint x="310" y="573"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="cf_t" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=16;align=left;verticalAlign=middle;fontColor=#232F3E;" value="&lt;b&gt;Cloudflare Tunnel&lt;/b&gt;: cloudflared, en la web, se conecta hacia fuera por el NAT (443), así que la web no abre ningún puerto a Internet" vertex="1">
+                    <mxGeometry height="60" width="490" x="390" y="1007.5" as="geometry"/>
                 </mxCell>
                 <mxCell id="e_adm_b" edge="1" parent="1" source="users" style="html=1;rounded=0;endArrow=block;endFill=1;fontSize=14;labelBackgroundColor=#ffffff;strokeWidth=2;strokeColor=#ED7100;fontColor=#ED7100;exitX=1;exitY=0.3;entryX=0.5;entryY=1;edgeStyle=orthogonalEdgeStyle;" target="bastion" value="SSH 22&lt;br&gt;(clave personal)">
                     <mxGeometry relative="1" as="geometry">

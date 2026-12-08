@@ -29,7 +29,9 @@ LayerStack S.L. es una empresa ficticia que ofrece a sus usuarios una aplicació
 
 Como aplicación usamos Healthchecks, una aplicación de código abierto ya existente. El objetivo del proyecto no es programarla, sino administrar la infraestructura que la sostiene.
 
-![Arquitectura de red](docs/arquitectura/layerstack_diagrama_red.png)
+![Arquitectura de LayerStack con acceso por Session Manager](docs/arquitectura/layerstack_arquitectura_session_manager.drawio.png)
+
+La arquitectura inicial, con acceso por un bastión, está en [docs/arquitectura/layerstack_arquitectura_bastion.drawio.png](docs/arquitectura/layerstack_arquitectura_bastion.drawio.png). Los diagramas se editan con draw.io a partir de los ficheros `.drawio` de la misma carpeta.
 
 ## Equipo
 

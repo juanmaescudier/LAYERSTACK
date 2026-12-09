@@ -22,7 +22,7 @@ Los criterios que hemos seguido son los siguientes:
 | Docker Engine | 29.1.3 | Paquete `docker.io` de Ubuntu | En marcha |
 | Docker Compose | 2.40.3 | Paquete `docker-compose-v2` de Ubuntu | - |
 | Healthchecks | 5.0.3 | Imagen oficial `healthchecks/healthchecks:v5.0.3` de Docker Hub (D56) | En marcha |
-| Nginx | 1.24.0 | Paquete `nginx` de Ubuntu | En marcha, con la página por defecto |
+| Nginx | 1.24.0 | Paquete `nginx` de Ubuntu | En marcha, delante de Healthchecks (D88) |
 | node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
 
 ## Base de datos (10.0.3.233)
@@ -65,13 +65,22 @@ Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte d
 - Hay una cuenta de administrador, creada con `manage.py createsuperuser` (D76).
 - Para administrarlo desde el navegador se abre un túnel SSH al puerto 8000 de la web (`ssh -L 8000:127.0.0.1:8000 layerstack-web`) y se entra en `http://localhost:8000`. El hardening solo permite ese túnel (D83).
 
+### Nginx (servidor web)
+
+Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/web/nginx/layerstack.conf` y en la máquina en `/etc/nginx/sites-available/layerstack`, con dueño root y permisos 644.
+
+- Parte del sitio por defecto que trae el paquete de Ubuntu (`/etc/nginx/sites-available/default`). Se han quitado `root`, `index` y `try_files`, ya que no se sirven archivos, y todo se reenvía a Healthchecks con `proxy_pass http://127.0.0.1:8000`.
+- Se pasan tres cabeceras: `Host` con el nombre que pidió el navegador (si no, Nginx manda `127.0.0.1:8000` y `ALLOWED_HOSTS` lo rechaza con un 400), `X-Forwarded-For` con la IP del cliente y `X-Forwarded-Proto` con `http` o `https`, que Healthchecks necesita para su protección CSRF.
+- `X-Forwarded-For` se rellena con `$remote_addr`, que sustituye lo que mande el cliente. Healthchecks se queda con el primer valor de esa cabecera, así que con `$proxy_add_x_forwarded_for`, que añade la IP al final, un cliente podría poner delante una IP falsa.
+- El sitio se activa con un enlace en `sites-enabled` y se ha quitado el enlace del `default`, que se queda en `sites-available` como referencia. Antes de aplicar cualquier cambio se comprueba con `sudo nginx -t` y se aplica con `sudo systemctl reload nginx`.
+- Comprobado en la máquina: `curl -I http://localhost/` devuelve `302` hacia `/accounts/login/` con la cabecera `Server: nginx`, y `curl -I http://127.0.0.1/` devuelve `400`, porque `127.0.0.1` no está en `ALLOWED_HOSTS`.
+
 ## Pendiente
 
 - Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
-- Configurar Nginx delante de Healthchecks, hacia `127.0.0.1:8000`.
 - Limitar en `pg_hba.conf` las conexiones a PostgreSQL para que solo pueda entrar la web (`10.0.2.29`).
 - Configurar el correo (SMTP) de Healthchecks. Mientras tanto no puede enviar avisos por correo.
-- Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web.
+- Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web, y en `server_name` de Nginx. Si se publica con Cloudflare Tunnel, el túnel debe apuntar a `http://localhost:80` (Nginx) y no al 8000, y habrá que revisar dos cabeceras: la IP real del cliente llega en `CF-Connecting-IP` y el HTTPS termina en Cloudflare, así que `$scheme` sería `http`.
 
 ## Incidencias
 
@@ -89,5 +98,7 @@ Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte d
 - Docker Docs, "Port publishing and mapping": https://docs.docker.com/engine/network/port-publishing/
 - Docker Docs, "Packet filtering and firewalls": https://docs.docker.com/engine/network/packet-filtering-firewalls/
 - PostgreSQL 16, "CREATE ROLE", "CREATE DATABASE" y "psql": https://www.postgresql.org/docs/16/
+- nginx, "Module ngx_http_proxy_module": https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+- Healthchecks, `app/docker/README.md`, apartado "TLS Termination and CSRF Protection", y `hc/api/models.py` (lectura de `X-Forwarded-For`)
 - Grafana Labs, "Install Grafana on Debian or Ubuntu": https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/
 - Amazon Web Services, "Install or update to the latest version of the AWS CLI": https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html

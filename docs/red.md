@@ -24,18 +24,18 @@ Los ajustes que hemos elegido al crearla han sido los siguientes:
 
 ## Subredes
 
-Hemos dividido la VPC en cuatro subredes, todas en la zona eu-west-1a. Les hemos puesto nombre según su capa y no según la máquina que contienen, ya que en la subred pública, por ejemplo, además del bastión está también el NAT Gateway.
+Hemos dividido la VPC en cuatro subredes, todas en la zona eu-west-1a. Les hemos puesto nombre según su capa y no según la máquina que contienen, ya que al principio en la subred pública estaban el bastión y el NAT Gateway, y ahora solo queda el NAT.
 
 | Subred | Rango | Tipo | Qué contiene |
 |---|---|---|---|
-| layerstack-subnet-publica | 10.0.1.0/24 | Pública | Bastión y NAT Gateway |
+| layerstack-subnet-publica | 10.0.1.0/24 | Pública | NAT Gateway (al principio, también el bastión) |
 | layerstack-subnet-app | 10.0.2.0/24 | Privada | Servidor web (Nginx y Healthchecks) |
 | layerstack-subnet-datos | 10.0.3.0/24 | Privada | Base de datos (PostgreSQL en Docker) |
 | layerstack-subnet-gestion | 10.0.4.0/24 | Privada | Monitorización (Prometheus, Grafana y Loki) |
 
 Las subredes no están unas dentro de otras, sino que son cuatro trozos distintos del rango de la VPC. En cada una de ellas AWS reserva cinco direcciones (la primera, la .1 del router, la .2 del DNS, la .3 y la última), con lo que en una /24 quedan 251 direcciones utilizables.
 
-En ninguna subred está activada la asignación automática de IP pública. Dicha IP se asigna a mano únicamente al bastión, ya que así ninguna máquina puede quedar expuesta por un despiste.
+En ninguna subred está activada la asignación automática de IP pública. La única IP pública que queda es la IP elástica del NAT Gateway, ya que así ninguna máquina puede quedar expuesta por un despiste.
 
 ## Internet Gateway y tablas de rutas
 
@@ -44,7 +44,7 @@ Lo que hace que una subred sea pública o privada no es su rango de IPs, sino su
 | Tabla de rutas | Rutas | Subredes asociadas |
 |---|---|---|
 | layerstack-rt-publica | 10.0.0.0/16 local y 0.0.0.0/0 hacia el Internet Gateway | layerstack-subnet-publica |
-| layerstack-rt-privada | 10.0.0.0/16 local y 0.0.0.0/0 hacia el NAT Gateway (layerstack-natgw) | app, datos y gestion |
+| layerstack-rt-privada | 10.0.0.0/16 local, 0.0.0.0/0 hacia el NAT Gateway (layerstack-natgw) y la lista de prefijos de S3 hacia el endpoint layerstack-vpce-s3 | app, datos y gestion |
 | layerstack-rt-main | 10.0.0.0/16 local | Ninguna |
 
 La ruta local la crea AWS en todas las tablas y es la que permite que las subredes se comuniquen entre sí. Lo que se permite realmente entre ellas lo deciden después los Security Groups.
@@ -52,5 +52,3 @@ La ruta local la crea AWS en todas las tablas y es la que permite que las subred
 Las subredes privadas siguen siendo privadas aunque tengan la ruta hacia el NAT, ya que este solo deja salir las conexiones que empiezan desde dentro y nadie desde Internet puede iniciar una conexión hacia ellas. Todo lo relacionado con dicha salida está explicado en [salida-a-internet.md](salida-a-internet.md).
 
 La tabla principal (layerstack-rt-main) la hemos dejado solo con la ruta local y sin subredes asociadas. Cualquier subred que no tenga una tabla asociada usa la principal, con lo que si algún día se crea una subred y se nos olvida asociarla, quedará privada por defecto.
-
-Las subredes privadas todavía no tienen salida a Internet. Las distintas opciones para dársela se explican en el documento de [salida a Internet](salida-a-internet.md).

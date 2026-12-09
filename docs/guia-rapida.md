@@ -10,7 +10,6 @@ Hay que comprobar que en la consola está seleccionada la región de Irlanda (eu
 
 | Instancia | Subred | IP pública | Security Group |
 |---|---|---|---|
-| Bastión | layerstack-subnet-publica | Sí (IP elástica) | layerstack-sg-bastion |
 | Web | layerstack-subnet-app | No | layerstack-sg-web |
 | Base de datos | layerstack-subnet-datos | No | layerstack-sg-db |
 | Monitorización | layerstack-subnet-gestion | No | layerstack-sg-monitor |
@@ -25,14 +24,14 @@ Las etiquetas distinguen entre mayúsculas y minúsculas, con lo que hay que esc
 | Proyecto | LayerStack | Todo |
 | Entorno | TFG | Recursos |
 | Responsable | juanma, alex o samu, según quién responde del recurso | Todo |
-| Funcion | bastion, web, db, monitor o nat | Instancias |
+| Funcion | web, db, monitor o nat | Instancias |
 | Departamento | Sistemas, DBA, Desarrollo, Auditoria o Direccion | Usuarios de IAM |
 
 La etiqueta Responsable indica quién se encarga del recurso según el reparto de tareas, no quién lo ha creado, ya que eso ya queda registrado en CloudTrail.
 
 ## Seguridad
 
-Nunca se abre un puerto a 0.0.0.0/0 y nunca se comparten claves privadas, contraseñas ni ficheros .env, ni en el repositorio ni por WhatsApp. Si no se puede entrar por SSH al bastión, lo primero que hay que comprobar es si ha cambiado la IP de casa y, en ese caso, actualizar la regla correspondiente en layerstack-sg-bastion.
+Nunca se abre un puerto a 0.0.0.0/0 y nunca se comparten claves privadas, contraseñas ni ficheros .env, ni en el repositorio ni por WhatsApp. Para entrar en las máquinas hace falta tener iniciada la sesión de AWS con `aws login --profile layerstack --remote`. Si `ssh layerstack-web` falla, lo primero es comprobar que esa sesión no ha caducado y que la instancia está encendida.
 
 ## Costes
 

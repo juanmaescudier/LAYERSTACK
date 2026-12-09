@@ -8,12 +8,13 @@ Cada instancia tiene su propio Security Group y la regla general es que todo lo 
 
 | Security Group | Instancia | Reglas de entrada |
 |---|---|---|
-| layerstack-sg-bastion | Bastión | 22/TCP solo desde la IP de casa de cada uno de nosotros |
-| layerstack-sg-web | Servidor web | 22/TCP desde layerstack-sg-bastion |
-| layerstack-sg-db | Base de datos | 5432/TCP desde layerstack-sg-web y 22/TCP desde layerstack-sg-bastion |
-| layerstack-sg-monitor | Monitorización | 22/TCP desde layerstack-sg-bastion |
+| layerstack-sg-web | Servidor web | Ninguna |
+| layerstack-sg-db | Base de datos | 5432/TCP desde layerstack-sg-web |
+| layerstack-sg-monitor | Monitorización | 3100/TCP (Loki) desde layerstack-sg-web y layerstack-sg-db |
 
-Las reglas las vamos añadiendo por fases, ya que no tiene sentido abrir puertos de servicios que todavía no existen. Los puertos de la monitorización, el de los avisos de las tareas a Healthchecks y el de la exposición de la web al exterior se abrirán cuando se monten dichos servicios.
+Desde que entramos con Session Manager no hay ninguna regla para el puerto 22. El grupo layerstack-sg-bastion se borró al retirar el bastión.
+
+Las reglas las vamos añadiendo por fases, ya que no tiene sentido abrir puertos de servicios que todavía no existen. Por ejemplo, el 3100 de Loki se abrió cuando se montó la centralización de los registros, y el resto de puertos que hagan falta se abrirán cuando se monten sus servicios.
 
 Por ahora la salida de todos los grupos es la que viene por defecto, es decir, se permite cualquier tráfico de salida. Restringirla sería una mejora posible, pero obliga a conocer todos los destinos a los que tienen que llegar las máquinas, como pueden ser los repositorios de Ubuntu o Docker Hub.
 
@@ -25,11 +26,11 @@ Cada uno de nosotros tiene su propio par de claves ED25519, generado en su propi
 
 Al lanzar una instancia, AWS solo permite elegir un par de claves, que se instala en el usuario ubuntu. Por ese motivo, las instancias se lanzan con un user data de cloud-init (infra/cloud-init) que crea un usuario de Linux para cada uno de nosotros (juanma, alex y samu), todos dentro del grupo sysadmins, con su clave pública, con sudo y sin contraseña. El usuario ubuntu queda solo como acceso de emergencia.
 
-Para llegar a las máquinas privadas usamos el bastión con ProxyJump. El bastión solo hace de paso y la conexión con la máquina final se hace igualmente con la clave que tenemos en nuestro ordenador, con lo que en ningún momento hay que copiar una clave privada al bastión. La configuración está en infra/ssh/ssh_config.bastion.example y permite entrar con un simple `ssh layerstack-db`. Estamos pasando a AWS Systems Manager Session Manager (D72): la configuración nueva, con SSH por encima de Session Manager, está en infra/ssh/ssh_config.example.
+Desde el 9 de diciembre de 2026 entramos en las máquinas con AWS Systems Manager Session Manager y el bastión está retirado (D72). Seguimos usando SSH con nuestro usuario y nuestra clave, pero la conexión viaja dentro de una sesión de Session Manager (D87), con lo que no hace falta abrir el puerto 22 en ningún Security Group. La configuración está en infra/ssh/ssh_config.example y permite entrar con un simple `ssh layerstack-db`.
 
-El bastión tiene una IP elástica, ya que con la IP pública automática su dirección cambiaba cada vez que se paraba y se arrancaba la instancia y había que actualizar la configuración de los tres. Las IPs privadas no cambian al parar y arrancar las instancias.
+Healthchecks, Grafana y Prometheus solo escuchan en 127.0.0.1, así que para usarlos abrimos un túnel SSH por el mismo camino. Si algún día falla la clave, queda como acceso de emergencia la sesión directa desde la consola, que entra con el usuario ssm-user. Aunque ese usuario sea compartido, cada sesión queda asociada al usuario de IAM que la abrió.
 
-El acceso SSH al bastión depende de la IP de casa de cada uno, que puede cambiar. Este es uno de los inconvenientes del bastión que compararemos con AWS Systems Manager, mediante el cual se puede entrar en las instancias sin tener ningún puerto abierto.
+Al principio usábamos un bastión con IP elástica en la subred pública y saltábamos a las privadas con ProxyJump. Lo cambiamos porque había que mantener una máquina expuesta a Internet, actualizar las reglas cada vez que cambiaba la IP de casa de alguien y pagar su instancia y su IP. La configuración antigua se guarda en infra/ssh/ssh_config.bastion.example como referencia.
 
 ## Ajustes de las instancias
 

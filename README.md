@@ -45,9 +45,9 @@ La arquitectura inicial, con acceso por un bastión, está en [docs/arquitectura
 
 Toda la infraestructura está desplegada en la región de Irlanda (eu-west-1), dentro de una única zona de disponibilidad (eu-west-1a) para ajustarnos al coste y al alcance del proyecto.
 
-Hemos creado una VPC propia con el rango 10.0.0.0/16, dividida en una subred pública y tres privadas. En la subred pública solo se encuentra el bastión, que es el único punto de entrada para la administración, mientras que el servidor web, la base de datos y el servidor de monitorización se encuentran cada uno en su propia subred privada, sin IP pública y sin acceso directo desde Internet.
+Hemos creado una VPC propia con el rango 10.0.0.0/16, dividida en una subred pública y tres privadas. En la subred pública solo se encuentra el NAT Gateway, por el que salen a Internet las máquinas privadas, mientras que el servidor web, la base de datos y el servidor de monitorización se encuentran cada uno en su propia subred privada, sin IP pública y sin acceso directo desde Internet.
 
-Cada instancia tiene su propio Security Group, de forma que solo se permite el tráfico estrictamente necesario. Por ejemplo, a la base de datos únicamente se puede llegar desde el servidor web por el puerto 5432, y por SSH solo desde el bastión. Para entrar en las máquinas privadas usamos ProxyJump a través del bastión, mediante el cual ninguna clave privada sale de nuestros ordenadores. Más adelante compararemos este acceso con AWS Systems Manager. Todo ello se explica con más detalle en la carpeta docs.
+Cada instancia tiene su propio Security Group, de forma que solo se permite el tráfico estrictamente necesario. Por ejemplo, a la base de datos únicamente se puede llegar desde el servidor web por el puerto 5432. Para administrar las máquinas usamos AWS Systems Manager Session Manager, con nuestro usuario y nuestra clave de siempre, con lo que ningún Security Group tiene abierto el puerto 22. Al principio usábamos un bastión, que retiramos en diciembre de 2026. Todo ello se explica con más detalle en la carpeta docs.
 
 ## Estructura del repositorio
 
@@ -66,7 +66,9 @@ Cada instancia tiene su propio Security Group, de forma que solo se permite el t
 │   └── convenciones-git.md
 ├── infra/
 │   ├── cloud-init/      User data con el que se lanzan las instancias EC2
-│   └── ssh/             Plantilla de ~/.ssh/config para el salto por el bastión
+│   ├── db/              compose.yml y .env.example de PostgreSQL
+│   ├── ssh/             Plantillas de ~/.ssh/config (Session Manager y la antigua con bastión)
+│   └── web/             compose.yml y .env.example de Healthchecks
 └── README.md
 ```
 

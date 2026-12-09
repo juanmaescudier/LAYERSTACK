@@ -4,7 +4,7 @@ En este documento se recoge lo que hay instalado en el servidor web, la base de 
 
 ## Cómo se ha instalado
 
-Todo se instaló el 27/11/2026 en una sola sesión, mientras las subredes privadas tenían salida a Internet a través del NAT Gateway (ver [salida a Internet](salida-a-internet.md)). De esta forma, una vez descargado todo, el NAT se puede quitar para que no siga cobrándose. La configuración se hace después y no necesita salir a Internet.
+Todo se instaló el 27/11/2026 en una sola sesión, mientras las subredes privadas tenían salida a Internet a través del NAT Gateway (ver [salida a Internet](salida-a-internet.md)). El NAT Gateway se mantiene hasta el final del proyecto (D17), así que las máquinas pueden seguir instalando actualizaciones.
 
 Antes de instalar nada se actualizaron los paquetes de todas las máquinas con `sudo apt update` y `sudo apt upgrade`. En ninguna hizo falta reiniciar.
 
@@ -63,6 +63,7 @@ Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte d
 - En el `.env`: `DB_HOST=10.0.3.233`, `DB_USER=hc`, `GUNICORN_WORKERS=2` (menos memoria), `REGISTRATION_OPEN=False` (nadie puede crearse una cuenta desde la web), `ALLOWED_HOSTS=localhost` y `SITE_NAME=LayerStack`.
 - Al arrancar, la imagen crea sola las tablas en la base de datos (`migrate`) y cada minuto llama a `/health`, que comprueba la conexión con PostgreSQL. Si todo va bien, `docker compose ps` muestra el contenedor como `healthy`.
 - Hay una cuenta de administrador, creada con `manage.py createsuperuser` (D76).
+- Para administrarlo desde el navegador se abre un túnel SSH al puerto 8000 de la web (`ssh -L 8000:127.0.0.1:8000 layerstack-web`) y se entra en `http://localhost:8000`. El hardening solo permite ese túnel (D83).
 
 ## Pendiente
 
@@ -71,11 +72,10 @@ Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte d
 - Limitar en `pg_hba.conf` las conexiones a PostgreSQL para que solo pueda entrar la web (`10.0.2.29`).
 - Configurar el correo (SMTP) de Healthchecks. Mientras tanto no puede enviar avisos por correo.
 - Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web.
-- Para entrar a Healthchecks desde el navegador hace falta un túnel SSH, y el hardening de la web lo bloquea (`AllowTcpForwarding no`). Ver D75.
 
 ## Incidencias
 
-- Disco del servidor de monitorización: D40 indica 20 GiB, pero la instancia se lanzó con el valor por defecto de 8 GiB, y después de instalar `df -h /` mostraba 6,8 GB con un 75 % ocupado. El 03/12/2026 se amplió el volumen a 20 GiB desde la consola (Modificar volumen) con la máquina parada. Al arrancar, cloud-init agrandó la partición y el sistema de archivos sin hacer nada más, y `df -h /` muestra 19 GB con un 26 % ocupado. Con la máquina encendida habría que hacerlo a mano con `growpart` y `resize2fs`.
+- Disco del servidor de monitorización: D40 indica 20 GiB, pero la instancia se lanzó con el valor por defecto de 8 GiB, y después de instalar `df -h /` mostraba un sistema de archivos de 6,8 GB con un 75 % ocupado (1,8 GB libres). El 03/12/2026 se amplió el volumen a 20 GiB desde la consola (Modificar volumen) con la máquina parada. Al arrancar, cloud-init agrandó la partición y el sistema de archivos sin hacer nada más, y `df -h /` muestra 19 GB con un 26 % ocupado. Con la máquina encendida habría que hacerlo a mano con `growpart` y `resize2fs`.
 - Al arrancar Healthchecks, su registro mostraba `password authentication failed for user "hc"`: la contraseña del rol `hc` en PostgreSQL no era la misma que la del `.env` de la web. Se comprobó con un contenedor temporal que se conecta usando el mismo `.env`, se volvió a poner la contraseña con `\password hc` y la conexión funcionó.
 
 ## Fuentes

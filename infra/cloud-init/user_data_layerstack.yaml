@@ -1,22 +1,9 @@
 #cloud-config
-# !!! LA LINEA DE ARRIBA (#cloud-config) ES OBLIGATORIA Y DEBE SER LA PRIMERA !!!
-# No es un comentario: le dice a cloud-init que el texto es configuracion.
-# Si se borra, cloud-init ignora TODO el fichero. El resto de comentarios se pueden quitar.
-# =====================================================================
-# User data (cloud-init) para las 4 instancias de LayerStack
-# ---------------------------------------------------------------------
-# - Se pega en: Launch instance -> Advanced details -> User data.
-# - Se ejecuta UNA sola vez, en el primer arranque de la instancia.
-# - Crea el grupo "sysadmins" y los usuarios personales juanma, alex y samu,
-#   cada uno con SU clave publica y sudo (D37, D38).
-# - Mantiene el usuario por defecto "ubuntu" con la clave layerstack-key-juanma
-#   (acceso de emergencia).
-# - SOLO claves publicas. NUNCA poner aqui claves privadas ni contrasenas:
-#   este texto se puede leer desde la consola y desde la propia instancia.
-# - Antes de lanzar cada instancia, cambiar SOLO la linea "hostname".
-# =====================================================================
+# Configuración inicial de las instancias de LayerStack.
+# Se pega en "User data" al lanzar la instancia y solo se ejecuta en el primer arranque.
+# Antes de lanzar cada máquina hay que cambiar el hostname (web, db o monitor).
+# Aquí solo van claves públicas, nunca claves privadas ni contraseñas.
 
-# Cambiar en cada instancia: bastion | web | db | monitor
 hostname: layerstack-CAMBIAR
 preserve_hostname: false
 
@@ -26,12 +13,12 @@ groups:
   - sysadmins
 
 users:
-  - default            # usuario "ubuntu" con la clave elegida al lanzar (layerstack-key-juanma)
+  - default            # usuario ubuntu con la clave del lanzamiento, para emergencias
   - name: juanma
     gecos: Juanma Escudier (Sistemas)
     groups: [sysadmins]
     shell: /bin/bash
-    lock_passwd: true  # sin contrasena: solo se entra con clave SSH
+    lock_passwd: true  # sin contraseña, solo se entra con clave SSH
     sudo: "ALL=(ALL) NOPASSWD:ALL"
     ssh_authorized_keys:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKyGD+NmN3rbB6zKTNT8JyP3FyDdCGrgPIr+Gu3rGwWu layerstack-key-juanma
@@ -52,5 +39,5 @@ users:
     ssh_authorized_keys:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINc2CxeJ8ytmqQI0k/K+kYJ226HWAnXXpy6piCG2rZcm layerstack-key-samu
 
-# Nota: no se hace "apt update/upgrade" aqui porque las instancias privadas
-# aun no tienen salida a Internet (D17) y cloud-init se quedaria esperando.
+# No se hace apt update aquí porque cuando se lanzaron las instancias
+# las subredes privadas todavía no tenían salida a Internet.

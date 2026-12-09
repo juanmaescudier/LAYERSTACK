@@ -1,42 +1,23 @@
-# =====================================================================
-# Configuracion SSH para LayerStack con Session Manager (D72)
-# (copiar dentro de ~/.ssh/config)
-# ---------------------------------------------------------------------
-# Se sigue entrando por SSH, con el usuario y la clave de cada uno, pero
-# la conexion viaja por un tunel de AWS Systems Manager Session Manager
-# hasta el puerto 22 de la propia instancia. No hay bastion ni ningun
-# puerto de entrada abierto en los Security Groups.
+# Configuración SSH de LayerStack con Session Manager (copiar en ~/.ssh/config).
+# Cambia TU_USUARIO (juanma, alex o samu) y TU_CLAVE por el nombre de tu clave.
+# HostName es el ID de la instancia, no su IP.
 #
-# Cada uno solo cambia:
-#   - TU_USUARIO      -> juanma | alex | samu
-#   - TU_CLAVE        -> layerstack_juanma | layerstack_alex | layerstack_samu
+# Hace falta AWS CLI v2 (2.32 o superior), el plugin de Session Manager y el perfil layerstack:
+#   aws login --profile layerstack --remote
+#   aws configure set region eu-west-1 --profile layerstack
 #
-# HostName es el ID de la instancia (no su IP): Session Manager localiza
-# la maquina por su ID. Los IDs solo cambian si se termina la instancia.
+# Uso: ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
 #
-# Requisitos en el ordenador de cada uno (probado en WSL con Ubuntu):
-#   1. AWS CLI v2, version 2.32.0 o superior (aws --version)
-#   2. Plugin de Session Manager (session-manager-plugin)
-#   3. Perfil "layerstack" sin claves de acceso, con el usuario de IAM y su MFA:
-#        aws login --profile layerstack --remote
-#        aws configure set region eu-west-1 --profile layerstack
-#      Las credenciales son temporales: cuando caduquen, repetir aws login.
-#
-# Uso:  ssh layerstack-web | ssh layerstack-db | ssh layerstack-monitor
-#
-# Tuneles de administracion (D75): los servicios escuchan en 127.0.0.1 y
-# sshd solo permite tuneles locales (-L) hacia los puertos de PermitOpen.
+# Túneles a los servicios:
 #   ssh -N -L 8000:127.0.0.1:8000 layerstack-web       # Healthchecks
 #   ssh -N -L 3000:127.0.0.1:3000 layerstack-monitor   # Grafana
 #   ssh -N -L 9090:127.0.0.1:9090 layerstack-monitor   # Prometheus
-#   (y abrir http://localhost:<puerto> en el navegador)
 #
-# Acceso de emergencia sin SSH (entra como ssm-user, no como usuario personal):
+# Acceso de emergencia sin SSH (entra como ssm-user):
 #   aws ssm start-session --target <ID-de-la-instancia> --profile layerstack
 #
-# En PowerShell (Windows), la linea ProxyCommand es distinta (documentacion de AWS):
+# En PowerShell el ProxyCommand cambia:
 #   ProxyCommand C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe "aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p --profile layerstack"
-# =====================================================================
 
 Host layerstack-web
     HostName i-0361052dfab6cc7f2

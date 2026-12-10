@@ -78,6 +78,17 @@ Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/we
 - El sitio se activa con un enlace en `sites-enabled` y se ha quitado el enlace del `default`, que se queda en `sites-available` como referencia. Antes de aplicar cualquier cambio se comprueba con `sudo nginx -t` y se aplica con `sudo systemctl reload nginx`.
 - Comprobado en la máquina: `curl -I http://localhost/` devuelve `302` hacia `/accounts/login/` con la cabecera `Server: nginx`, y `curl -I http://127.0.0.1/` devuelve `400`, porque `127.0.0.1` no está en `ALLOWED_HOSTS`.
 
+## Configuración de la monitorización
+
+### Canal de avisos de Grafana (Telegram)
+
+Configurado el 10/12/2026 (D90). Hasta entonces Grafana no tenía ningún canal que funcionara: el que trae por defecto es de correo y no hay servidor de correo configurado, así que las alertas se marcaban en Grafana pero no avisaban a nadie.
+
+- Se ha creado un bot de Telegram con `@BotFather` y un grupo, «LayerStack Avisos», con el bot y los tres miembros del equipo. El token del bot y el ID del grupo están en Bitwarden y en Grafana, nunca en el repositorio.
+- En Grafana (Alerting → Contact points) hay un contact point de tipo Telegram, «Telegram LayerStack», con el token y el ID del grupo. Se probó con el botón «Test» y el mensaje de prueba llegó al grupo.
+- Es el contact point de la política de notificación por defecto, así que cualquier alerta que no indique otra cosa llega a ese grupo.
+- La salida hacia Telegram (`api.telegram.org`, HTTPS) va por el NAT Gateway (D17).
+
 ## Pendiente
 
 - Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
@@ -102,5 +113,6 @@ Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/we
 - PostgreSQL 16, "CREATE ROLE", "CREATE DATABASE", "psql", "The pg_hba.conf File" y "File Locations": https://www.postgresql.org/docs/16/
 - nginx, "Module ngx_http_proxy_module": https://nginx.org/en/docs/http/ngx_http_proxy_module.html
 - Healthchecks, `app/docker/README.md`, apartado "TLS Termination and CSRF Protection", y `hc/api/models.py` (lectura de `X-Forwarded-For`)
+- Grafana Labs, "Configure contact points" y "Configure Telegram for Alerting": https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/
 - Grafana Labs, "Install Grafana on Debian or Ubuntu": https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/
 - Amazon Web Services, "Install or update to the latest version of the AWS CLI": https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html

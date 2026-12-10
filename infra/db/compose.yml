@@ -7,12 +7,15 @@ services:
     image: postgres:16
     container_name: layerstack-postgres
     restart: unless-stopped
+    # Usa nuestro pg_hba.conf en vez del que genero la imagen dentro de los datos
+    command: postgres -c hba_file=/etc/postgresql/pg_hba.conf
     env_file:
       - .env
     ports:
       - "10.0.3.233:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       
 volumes:
   pgdata:

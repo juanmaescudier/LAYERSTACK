@@ -56,6 +56,9 @@ Los dos servicios se configuraron el 03/12/2026 con el mismo método: se parte d
 
 - `infra/db/compose.yml` parte del ejemplo de la imagen oficial `postgres` de Docker Hub. Se ha quitado Adminer y la contraseña escrita en el archivo, se ha fijado la versión 16 y se ha añadido un nombre fijo (`layerstack-postgres`), `restart: unless-stopped`, el volumen `pgdata` para los datos y el puerto publicado solo en la IP privada (`10.0.3.233:5432`), ya que Docker se salta el cortafuegos de la máquina.
 - El superusuario `postgres` solo se usa para administrar desde dentro del contenedor (`sudo docker exec -it layerstack-postgres psql -U postgres`). Healthchecks usa su propio rol `hc`, sin privilegios especiales y dueño solo de la base de datos `hc` (D74).
+- Acceso limitado con `pg_hba.conf` (10/12/2026, D89). El que genera la imagen está dentro del volumen de datos y termina en `host all all all scram-sha-256`, es decir, cualquier IP podía intentar entrar a cualquier base de datos con cualquier usuario. Se ha copiado a `infra/db/pg_hba.conf` y se han dejado solo dos líneas: `local all all trust` (el socket, solo desde dentro del contenedor, para administrar) y `host hc hc 10.0.2.29/32 scram-sha-256` (Healthchecks, solo desde la web y solo a su base de datos). PostgreSQL usa la primera línea que encaja y, si ninguna encaja, rechaza la conexión.
+- En la máquina está en `/opt/layerstack/db/pg_hba.conf` (root, 644, ya que el usuario `postgres` del contenedor tiene que poder leerlo; no contiene secretos). El compose lo monta en solo lectura en `/etc/postgresql/pg_hba.conf` y arranca PostgreSQL con `-c hba_file=/etc/postgresql/pg_hba.conf`, ya que ese parámetro solo se puede poner al arrancar. Para aplicar un cambio en el archivo hay que reiniciar el contenedor (`sudo docker compose -f /opt/layerstack/db/compose.yml restart`): al montar un solo archivo, Docker sigue viendo el antiguo si se sustituye (por ejemplo con `install`), así que no basta con recargar la configuración.
+- Comprobado: `pg_hba_file_rules` muestra solo esas dos reglas, Healthchecks sigue conectado desde `10.0.2.29` y una conexión de prueba desde otra IP (un contenedor temporal en la propia máquina, que llega como `172.18.0.1`) se rechaza con `no pg_hba.conf entry` sin llegar a pedir la contraseña. Cuando se configure postgres_exporter necesitará su propia línea.
 
 ### Healthchecks (servidor web)
 
@@ -78,7 +81,6 @@ Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/we
 ## Pendiente
 
 - Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
-- Limitar en `pg_hba.conf` las conexiones a PostgreSQL para que solo pueda entrar la web (`10.0.2.29`).
 - Configurar el correo (SMTP) de Healthchecks. Mientras tanto no puede enviar avisos por correo.
 - Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web, y en `server_name` de Nginx. Si se publica con Cloudflare Tunnel, el túnel debe apuntar a `http://localhost:80` (Nginx) y no al 8000, y habrá que revisar dos cabeceras: la IP real del cliente llega en `CF-Connecting-IP` y el HTTPS termina en Cloudflare, así que `$scheme` sería `http`.
 
@@ -97,7 +99,7 @@ Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/we
 - Docker Docs, "Set environment variables within your container's environment": https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/
 - Docker Docs, "Port publishing and mapping": https://docs.docker.com/engine/network/port-publishing/
 - Docker Docs, "Packet filtering and firewalls": https://docs.docker.com/engine/network/packet-filtering-firewalls/
-- PostgreSQL 16, "CREATE ROLE", "CREATE DATABASE" y "psql": https://www.postgresql.org/docs/16/
+- PostgreSQL 16, "CREATE ROLE", "CREATE DATABASE", "psql", "The pg_hba.conf File" y "File Locations": https://www.postgresql.org/docs/16/
 - nginx, "Module ngx_http_proxy_module": https://nginx.org/en/docs/http/ngx_http_proxy_module.html
 - Healthchecks, `app/docker/README.md`, apartado "TLS Termination and CSRF Protection", y `hc/api/models.py` (lectura de `X-Forwarded-For`)
 - Grafana Labs, "Install Grafana on Debian or Ubuntu": https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/

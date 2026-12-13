@@ -52,9 +52,9 @@ groups:
           noDataState: OK
           execErrState: Error
           annotations:
-            description: Posible ataque de fuerza bruta por SSH. Revisar en Explore los logs de sshd de esa máquina y si fail2ban ha bloqueado la IP (sudo fail2ban-client status sshd).
+            description: Posible ataque de fuerza bruta por SSH. Revisar en Grafana (Explore) los logs de sshd de esa máquina para ver desde dónde y con qué usuario se ha intentado entrar.
             summary: Más de 3 fallos de acceso SSH en {{ $labels.host }} en 5 minutos
           labels: {}
           isPaused: false
           notification_settings:
-            receiver: empty
+            receiver: Telegram LayerStack

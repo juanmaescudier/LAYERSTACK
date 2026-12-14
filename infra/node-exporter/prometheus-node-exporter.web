@@ -2,4 +2,6 @@
 # Due to shell escaping, to pass backslashes for regexes, you need to double
 # them (\\d for \d). If running under systemd, you need to double them again
 # (\\\\d to mean \d), and escape newlines too.
-ARGS=""
+# LayerStack: solo en la IP privada del servidor web (D80), que es por donde lo
+# lee Prometheus. Antes escuchaba en todas (:9100)
+ARGS="--web.listen-address=10.0.2.29:9100"

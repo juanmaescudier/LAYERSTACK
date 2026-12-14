@@ -23,7 +23,7 @@ Los criterios que hemos seguido son los siguientes:
 | Docker Compose | 2.40.3 | Paquete `docker-compose-v2` de Ubuntu | - |
 | Healthchecks | 5.0.3 | Imagen oficial `healthchecks/healthchecks:v5.0.3` de Docker Hub (D56) | En marcha |
 | Nginx | 1.24.0 | Paquete `nginx` de Ubuntu | En marcha, delante de Healthchecks (D88) |
-| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
+| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha, solo en la IP privada |
 
 ## Base de datos (10.0.3.233)
 
@@ -32,7 +32,7 @@ Los criterios que hemos seguido son los siguientes:
 | Docker Engine | 29.1.3 | Paquete `docker.io` de Ubuntu | En marcha |
 | Docker Compose | 2.40.3 | Paquete `docker-compose-v2` de Ubuntu | - |
 | PostgreSQL | 16.16 | Imagen oficial `postgres:16` de Docker Hub (D57) | En marcha |
-| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
+| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha, solo en la IP privada |
 | postgres_exporter | 0.15.0 | Paquete `prometheus-postgres-exporter` de Ubuntu (D58) | Parado y desactivado hasta configurarlo |
 | AWS CLI | 2.35.21 | Snap `aws-cli` (D59) | Instalado, sin claves |
 
@@ -42,8 +42,8 @@ postgres_exporter se deja parado (`sudo systemctl disable --now prometheus-postg
 
 | Programa | Versión | Origen | Estado |
 |---|---|---|---|
-| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha |
-| Prometheus | 2.45.3 | Paquete `prometheus` de Ubuntu | En marcha |
+| node_exporter | 1.7.0 | Paquete `prometheus-node-exporter` de Ubuntu | En marcha, solo en la IP privada |
+| Prometheus | 2.45.3 | Paquete `prometheus` de Ubuntu | En marcha, solo en 127.0.0.1 |
 | Grafana | 13.3.2 | Repositorio oficial `apt.grafana.com` (D58) | En marcha |
 
 Grafana se instaló siguiendo su documentación oficial: se descarga su clave en `/etc/apt/keyrings/grafana.asc` con permisos 644, se añade su repositorio en `/etc/apt/sources.list.d/grafana.list` y se instala con `apt`. Después hay que arrancarlo con `sudo systemctl enable --now grafana-server`, ya que no arranca solo.
@@ -80,6 +80,18 @@ Configurado el 09/12/2026 (D88). El archivo está en el repositorio en `infra/we
 
 ## Configuración de la monitorización
 
+### Prometheus y node_exporter
+
+Configurados el 14/12/2026. Como en el resto de servicios, se parte de los archivos que trae el paquete de Ubuntu y se cambia solo lo necesario: en el repositorio hay un commit con los originales y otro con la adaptación.
+
+- `infra/monitor/prometheus/prometheus.yml` (en la máquina, `/etc/prometheus/prometheus.yml`): el trabajo `node` lee el node_exporter de las tres máquinas por su IP privada (`10.0.2.29:9100`, `10.0.3.233:9100` y `10.0.4.118:9100`), cada uno con la etiqueta `servidor` (`web`, `bd` y `monitor`). Se han quitado `alerting` y `external_labels`: no hay Alertmanager, las alertas se hacen en Grafana (D90).
+- `infra/monitor/prometheus/prometheus.default` (en la máquina, `/etc/default/prometheus`): `ARGS="--web.listen-address=127.0.0.1:9090"`, así que Prometheus solo escucha en la propia máquina (D80). Se llega por túnel SSH (`ssh -L 9090:127.0.0.1:9090 layerstack-monitor`, D83) y en Grafana su origen de datos tiene que ser `http://127.0.0.1:9090`.
+- `infra/node-exporter/prometheus-node-exporter.<maquina>` (en cada máquina, `/etc/default/prometheus-node-exporter`): `ARGS="--web.listen-address=<IP privada>:9100"`. El 9100 solo está abierto desde el monitor (Security Groups y NACL).
+- `infra/node-exporter/esperar-red.conf` (en cada máquina, `/etc/systemd/system/prometheus-node-exporter.service.d/esperar-red.conf`): añade `Wants=` y `After=network-online.target`. El servicio del paquete no espera a la red y, si arrancara antes de que la máquina tenga su IP, no podría escuchar en ella. Al ser un drop-in, una actualización del paquete no lo borra.
+- Antes de aplicar un cambio en `prometheus.yml` se comprueba con `promtool check config /etc/prometheus/prometheus.yml`. Si cambia el archivo de `/etc/default/`, hace falta `restart` (las opciones de arranque solo se leen al arrancar); tras añadir el drop-in, `sudo systemctl daemon-reload`.
+- El paquete de Ubuntu no trae la interfaz web nueva de Prometheus: `/targets` da 404. Se entra por `http://localhost:9090/`, que lleva a la interfaz clásica (Status → Targets, `/classic/targets`).
+- Comprobado: `promtool` da `SUCCESS`; en Targets, `node` 3/3 y `prometheus` 1/1 en UP; `ss` muestra Prometheus en `127.0.0.1:9090` y node_exporter en la IP privada de cada máquina; tras reiniciar el monitor, los dos servicios arrancan solos y node_exporter tiene `NRestarts=0`.
+
 ### Canal de avisos de Grafana (Telegram)
 
 Configurado el 10/12/2026 (D90). Hasta entonces Grafana no tenía ningún canal que funcionara: el que trae por defecto es de correo y no hay servidor de correo configurado, así que las alertas se marcaban en Grafana pero no avisaban a nadie.
@@ -91,7 +103,7 @@ Configurado el 10/12/2026 (D90). Hasta entonces Grafana no tenía ningún canal 
 
 ## Pendiente
 
-- Al instalarse, Nginx (80), node_exporter (9100), Prometheus (9090) y Grafana (3000) escuchan en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Prometheus y Grafana solo en 127.0.0.1 (se llega por túnel SSH) y node_exporter solo en la IP privada.
+- Nginx (80) y Grafana (3000) siguen escuchando en todas las direcciones de su máquina. Los Security Groups no dejan llegar a esos puertos, pero al configurarlos se limitarán: Nginx solo en 127.0.0.1 (lo pide el túnel de Cloudflare) y Grafana solo en 127.0.0.1 (se llega por túnel SSH). Prometheus y node_exporter ya están limitados (ver «Prometheus y node_exporter»).
 - Configurar el correo (SMTP) de Healthchecks. Mientras tanto no puede enviar avisos por correo.
 - Al publicar la web (D16), poner el dominio en `ALLOWED_HOSTS`, `SITE_ROOT` y `PING_ENDPOINT` del `.env` de la web, y en `server_name` de Nginx. Si se publica con Cloudflare Tunnel, el túnel debe apuntar a `http://localhost:80` (Nginx) y no al 8000, y habrá que revisar dos cabeceras: la IP real del cliente llega en `CF-Connecting-IP` y el HTTPS termina en Cloudflare, así que `$scheme` sería `http`.
 
@@ -116,3 +128,6 @@ Configurado el 10/12/2026 (D90). Hasta entonces Grafana no tenía ningún canal 
 - Grafana Labs, "Configure contact points" y "Configure Telegram for Alerting": https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/
 - Grafana Labs, "Install Grafana on Debian or Ubuntu": https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/
 - Amazon Web Services, "Install or update to the latest version of the AWS CLI": https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+- Prometheus, "Getting started", "Configuration", "Monitoring Linux host metrics with the Node Exporter", "prometheus" (opciones) y "promtool": https://prometheus.io/docs/
+- systemd, "Running Services After the Network Is Up": https://systemd.io/NETWORK_ONLINE/
+- systemd, "systemd.unit" (archivos drop-in): https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html

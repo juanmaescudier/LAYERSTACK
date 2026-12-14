@@ -1,3 +1,7 @@
+# Prometheus de LayerStack (servidor de monitorizacion, 10.0.4.118)
+# Adaptado del ejemplo que trae el paquete prometheus de Ubuntu
+# En la maquina esta en /etc/prometheus/prometheus.yml
+#
 # Sample config for Prometheus.
 
 global:
@@ -5,16 +9,8 @@ global:
   evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
   # scrape_timeout is set to the global default (10s).
 
-  # Attach these labels to any time series or alerts when communicating with
-  # external systems (federation, remote storage, Alertmanager).
-  external_labels:
-      monitor: 'example'
-
-# Alertmanager configuration
-alerting:
-  alertmanagers:
-  - static_configs:
-    - targets: ['localhost:9093']
+# LayerStack: sin Alertmanager ni etiquetas externas (no hay sistemas externos).
+# Las alertas se crean en Grafana y avisan por Telegram (D90)
 
 # Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
 rule_files:
@@ -35,10 +31,20 @@ scrape_configs:
     # scheme defaults to 'http'.
 
     static_configs:
-      - targets: ['localhost:9090']
+      # LayerStack: Prometheus solo escucha en 127.0.0.1 (ver prometheus.default)
+      - targets: ['127.0.0.1:9090']
 
   - job_name: node
-    # If prometheus-node-exporter is installed, grab stats about the local
-    # machine by default.
+    # LayerStack: node_exporter de las tres maquinas, por su IP privada. El 9100
+    # solo esta abierto desde el monitor (Security Groups y NACL). La etiqueta
+    # servidor sirve para distinguirlas en Grafana sin acordarse de las IP
     static_configs:
-      - targets: ['localhost:9100']
+      - targets: ['10.0.2.29:9100']
+        labels:
+          servidor: 'web'
+      - targets: ['10.0.3.233:9100']
+        labels:
+          servidor: 'bd'
+      - targets: ['10.0.4.118:9100']
+        labels:
+          servidor: 'monitor'
